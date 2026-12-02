@@ -1,0 +1,179 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* =============================================================================
+   Tokens de diseño · verde y blanco
+   Bosque es el color de marca; Papel es el fondo de la app (frío, no crema);
+   las tarjetas son blancas. Sin naranja: los avisos usan mostaza.
+   ============================================================================= */
+
+:root {
+  /* Paleta base */
+  --bosque: #146b3a;
+  --hoja: #0e4f2b;
+  --savia: #5e9e78;
+  --brote: #e6f2ea;
+  --papel: #f4f7f5;
+  --blanco: #ffffff;
+  --tinta: #1b2a22;
+  --musgo: #5b6b62;
+  --linea: #dfe6e1;
+
+  /* Estados (siempre con icono y texto, nunca solo color) */
+  --aviso: #8a6a00;
+  --aviso-fondo: #fbf4dc;
+  --error: #b42318;
+  --error-fondo: #fdecea;
+
+  /* Roles que consume shadcn/ui */
+  --background: var(--papel);
+  --foreground: var(--tinta);
+  --card: var(--blanco);
+  --card-foreground: var(--tinta);
+  --popover: var(--blanco);
+  --popover-foreground: var(--tinta);
+  --primary: var(--bosque);
+  --primary-foreground: var(--blanco);
+  --secondary: var(--brote);
+  --secondary-foreground: var(--hoja);
+  --muted: #eef2ef;
+  --muted-foreground: var(--musgo);
+  --accent: var(--brote);
+  --accent-foreground: var(--hoja);
+  --destructive: var(--error);
+  --border: var(--linea);
+  --input: #cfd9d2;
+  --ring: var(--bosque);
+
+  /* Radios por jerarquía: controles < tarjetas < tarjeta principal */
+  --radius: 0.625rem;
+  --radio-tarjeta: 1rem;
+  --radio-principal: 1.5rem;
+
+  /* Sombras: casi planas, verdosas, solo para separar del papel */
+  --sombra-tarjeta: 0 1px 2px rgb(20 50 34 / 0.05), 0 4px 16px -8px rgb(20 50 34 / 0.12);
+  --sombra-principal: 0 18px 40px -22px rgb(14 79 43 / 0.55);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-bosque: var(--bosque);
+  --color-hoja: var(--hoja);
+  --color-savia: var(--savia);
+  --color-brote: var(--brote);
+  --color-papel: var(--papel);
+  --color-tinta: var(--tinta);
+  --color-musgo: var(--musgo);
+  --color-linea: var(--linea);
+  --color-aviso: var(--aviso);
+  --color-aviso-fondo: var(--aviso-fondo);
+  --color-error: var(--error);
+  --color-error-fondo: var(--error-fondo);
+
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Bricolage Grotesque Variable", "Instrument Sans Variable", ui-sans-serif, sans-serif;
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-tarjeta: var(--radio-tarjeta);
+  --radius-principal: var(--radio-principal);
+
+  --shadow-tarjeta: var(--sombra-tarjeta);
+  --shadow-principal: var(--sombra-principal);
+
+  /* Escala tipográfica (razón 1.25, base 15 px) */
+  --text-cifra-xl: 3.25rem;
+  --text-cifra-xl--line-height: 1;
+  --text-cifra: 2rem;
+  --text-cifra--line-height: 1.05;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    font-size: 15px;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "tnum" 1;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-optical-sizing: auto;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--bosque);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Tarjeta estándar */
+  .tarjeta {
+    @apply rounded-tarjeta border border-linea bg-card shadow-tarjeta;
+  }
+
+  /* Borde de ticket: el bloque principal termina cortado en zigzag, como el
+     papel de una caja registradora. Es el rasgo propio del sistema. */
+  .borde-ticket {
+    --diente: 10px;
+    mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--diente)) no-repeat,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--diente) * 2)
+        var(--diente) repeat-x;
+  }
+}
+
+/* Una sola animación orquestada: las barras crecen desde la base al cargar. */
+@keyframes crecer-barra {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.barra-animada {
+  transform-origin: bottom;
+  animation: crecer-barra 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--orden, 0) * 55ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-animada {
+    animation: none;
+  }
+}

@@ -1,0 +1,172 @@
+-- =============================================================================
+-- Pruebas de base de datos (pgTAP)
+-- Corre dentro de una transacción que se deshace al final: no deja datos.
+--   Local:  supabase test db
+--   Remoto: pegar el archivo en el SQL Editor de Supabase
+-- =============================================================================
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+
+select plan(33);
+
+-- Datos de prueba --------------------------------------------------------------
+
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+   'admin.prueba@ejemplo.com', extensions.crypt('Clave-Admin-1', extensions.gen_salt('bf')),
+   '{"rol":"admin","usuario":"admin.prueba"}', '{"nombre":"Admin Prueba"}', now(), now()),
+  ('00000000-0000-4000-8000-00000000000d', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+   'maria@tienda.local', extensions.crypt('clave-maria', extensions.gen_salt('bf')),
+   '{"rol":"dependiente","usuario":"maria"}', '{"nombre":"María Pérez"}', now(), now()),
+  ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+   'equipo-t1@tienda.local', extensions.crypt('clave-equipo', extensions.gen_salt('bf')),
+   '{"rol":"equipo","usuario":"equipo-t1"}', '{}', now(), now());
+
+insert into public.equipos (id, nombre, codigo, cuenta_id)
+values ('00000000-0000-4000-8000-0000000000f1', 'Tablet mostrador', 'T1', '00000000-0000-4000-8000-0000000000e1');
+
+insert into public.categorias (id, nombre) values ('00000000-0000-4000-8000-0000000000c1', '  Cárnicos ');
+
+insert into public.productos (id, nombre, categoria_id, unidad_venta, unidades_por_paquete, precio_venta)
+values
+  ('00000000-0000-4000-8000-000000000051', 'Salchichas', '00000000-0000-4000-8000-0000000000c1', 'unidad', 10, 80),
+  ('00000000-0000-4000-8000-000000000052', 'Pollo',      '00000000-0000-4000-8000-0000000000c1', 'libra',  null, 340);
+
+-- Actuar como un usuario con sesión (RESET ROLE vuelve a postgres).
+create function pg_temp.como(p_sub text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_sub, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+
+-- 1. Estructura ----------------------------------------------------------------
+
+select is(
+  (select count(*) from pg_tables where schemaname = 'public' and not rowsecurity), 0::bigint,
+  'Todas las tablas de public tienen RLS');
+select is(
+  (select count(*) from public.perfiles), 3::bigint,
+  'Cada cuenta de Auth crea su perfil');
+select is(
+  (select nombre || '|' || nombre_normalizado from public.categorias), 'Cárnicos|carnicos',
+  'Los nombres se limpian y se normalizan sin tildes');
+
+-- 2. Accesos prohibidos --------------------------------------------------------
+
+set local role anon;
+select throws_ok('select * from public.productos', '42501', null, 'El rol anónimo no lee productos');
+reset role;
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000d');
+select is((select count(*) from public.productos), 0::bigint, 'Un dependiente con sesión propia no ve productos');
+select throws_ok($$ select public.registrar_venta('{}') $$, '42501', 'EQUIPO_NO_AUTORIZADO',
+  'Un dependiente no puede registrar ventas fuera de una tablet');
+select throws_ok($$ select public.resumen_dia() $$, '42501', 'NO_AUTORIZADO',
+  'Un dependiente no ve el resumen del día');
+reset role;
+
+-- 3. Abastecimiento ------------------------------------------------------------
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000a');
+select lives_ok($$ select public.registrar_abastecimiento('{
+  "proveedor": "Distribuidora",
+  "lineas": [
+    {"producto_id": "00000000-0000-4000-8000-000000000051", "modo": "paquetes", "cantidad": 2, "costo": 500},
+    {"producto_id": "00000000-0000-4000-8000-000000000052", "modo": "unidades", "cantidad": 40, "costo": 300}
+  ]}') $$, 'El admin registra un abastecimiento en paquetes y en libras');
+select results_eq(
+  $$ select stock_actual, costo_promedio from public.productos order by nombre $$,
+  $$ values (40.00::numeric, 300.0000::numeric), (20.00::numeric, 50.0000::numeric) $$,
+  'Paquetes se convierten a unidades y costo por unidad (RN-46)');
+select throws_ok($$ update public.productos set stock_actual = 999 $$, '42501', null,
+  'Ni el admin puede cambiar el stock a mano (RN-06)');
+select lives_ok($$ update public.productos set precio_venta = 85 where nombre = 'Salchichas' $$,
+  'El admin cambia un precio');
+reset role;
+select is((select count(*) from public.historial_precios), 1::bigint, 'El cambio de precio queda en el historial (RN-04)');
+update public.productos set precio_venta = 80 where nombre = 'Salchichas';
+
+-- 4. Tablet: acceso y venta ----------------------------------------------------
+
+select pg_temp.como('00000000-0000-4000-8000-0000000000e1');
+select is((public.verificar_credenciales('MARIA@tienda.local', 'clave-maria') ->> 'ok')::boolean, true,
+  'La tablet valida la contraseña de un dependiente');
+select is(public.verificar_credenciales('maria@tienda.local', 'mala') ->> 'error', 'CREDENCIALES_INVALIDAS',
+  'Una contraseña incorrecta se rechaza');
+
+select lives_ok($$ select public.registrar_venta('{
+  "id": "00000000-0000-4000-8000-0000000000a1", "numero": "T1-0001",
+  "vendedor_id": "00000000-0000-4000-8000-00000000000d", "ocurrido_en": "now", "total": 705.80,
+  "lineas": [
+    {"producto_id": "00000000-0000-4000-8000-000000000051", "cantidad": 3, "precio_unitario": 80},
+    {"producto_id": "00000000-0000-4000-8000-000000000052", "cantidad": 1.37, "precio_unitario": 340}
+  ]}') $$, 'La tablet registra una venta por unidad y por libra con centavos');
+select is((public.registrar_venta('{
+  "id": "00000000-0000-4000-8000-0000000000a1", "numero": "T1-0001",
+  "vendedor_id": "00000000-0000-4000-8000-00000000000d", "ocurrido_en": "now", "total": 705.80,
+  "lineas": [{"producto_id": "00000000-0000-4000-8000-000000000051", "cantidad": 3, "precio_unitario": 80}]}')
+  ->> 'duplicada')::boolean, true, 'Reenviar la misma venta no la duplica (idempotente)');
+select throws_ok($$ select public.registrar_venta('{
+  "id": "00000000-0000-4000-8000-0000000000a2", "numero": "T1-0002",
+  "vendedor_id": "00000000-0000-4000-8000-00000000000d", "ocurrido_en": "now", "total": 120,
+  "lineas": [{"producto_id": "00000000-0000-4000-8000-000000000051", "cantidad": 1.5, "precio_unitario": 80}]}') $$,
+  'P0001', 'CANTIDAD_DEBE_SER_ENTERA', 'Un producto por unidad no acepta decimales (RN-45)');
+select throws_ok($$ select public.registrar_venta('{
+  "id": "00000000-0000-4000-8000-0000000000a3", "numero": "T1-0003",
+  "vendedor_id": "00000000-0000-4000-8000-00000000000d", "ocurrido_en": "now", "total": 100,
+  "lineas": [{"producto_id": "00000000-0000-4000-8000-000000000051", "cantidad": 1, "precio_unitario": 80}]}') $$,
+  'P0001', 'TOTAL_NO_CUADRA', 'Un total que no cuadra se rechaza');
+select is((select count(*) from public.ventas), 0::bigint, 'La tablet no puede leer la tabla de ventas');
+select ok(not ((public.cambios_desde(null) -> 'productos' -> 0) ? 'costo_promedio'),
+  'La sincronización nunca envía costos a la tablet');
+select lives_ok($$ select public.registrar_salida('{
+  "id": "00000000-0000-4000-8000-0000000000b1", "producto_id": "00000000-0000-4000-8000-000000000051",
+  "cantidad": 1, "motivo": "rotura", "usuario_id": "00000000-0000-4000-8000-00000000000d", "ocurrido_en": "now"}') $$,
+  'La tablet registra una salida sin aprobación');
+reset role;
+
+select results_eq(
+  $$ select stock_actual from public.productos order by nombre $$,
+  $$ values (38.63::numeric), (16.00::numeric) $$,
+  'La venta y la salida descuentan el stock');
+
+-- 5. Anulaciones y resumen -----------------------------------------------------
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000a');
+select lives_ok($$ select public.anular_venta('00000000-0000-4000-8000-0000000000a1', 'Producto equivocado') $$,
+  'El admin anula la venta');
+select throws_ok($$ select public.anular_venta('00000000-0000-4000-8000-0000000000a1', 'Otra vez') $$,
+  'P0001', 'VENTA_YA_ANULADA', 'Una venta no se anula dos veces');
+select lives_ok($$ select public.anular_salida('00000000-0000-4000-8000-0000000000b1', 'Registrada por error') $$,
+  'El admin anula la salida');
+select is(public.resumen_dia() ->> 'anuladas', '1', 'El resumen del día cuenta la venta anulada aparte');
+reset role;
+
+select results_eq(
+  $$ select stock_actual from public.productos order by nombre $$,
+  $$ values (40.00::numeric), (20.00::numeric) $$,
+  'Las anulaciones devuelven el stock (RN-40)');
+
+-- 6. Conteo físico e integridad ------------------------------------------------
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000a');
+select lives_ok($$ select public.crear_conteo('todo') $$, 'El admin crea un conteo de toda la tienda');
+select lives_ok($$
+  update public.conteo_lineas set cantidad_contada = 39.5
+   where conteo_id = (select id from public.conteos where estado = 'abierto')
+     and producto_id = '00000000-0000-4000-8000-000000000052'
+$$, 'El admin anota lo contado');
+select lives_ok($$ select public.confirmar_conteo((select id from public.conteos where estado = 'abierto')) $$,
+  'El admin confirma el conteo');
+select is((select count(*) from public.descuadres_stock()), 0::bigint, 'El stock coincide con el kardex');
+reset role;
+
+select is((select stock_actual from public.productos where nombre = 'Pollo'), 39.50::numeric,
+  'El conteo ajusta el stock a lo contado (RN-34)');
+select throws_ok($$ update public.movimientos set cantidad = 1 $$, 'P0001', 'REGISTRO_INMUTABLE',
+  'El kardex no se puede editar (RN-07)');
+
+select * from finish();
+rollback;

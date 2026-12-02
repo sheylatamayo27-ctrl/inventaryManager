@@ -1,0 +1,73 @@
+"use client"
+
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+
+import { cn } from "@/lib/utils"
+import { GRUPOS_DEL_PANEL, type Seccion } from "./secciones"
+
+export function Navegacion({ alElegir }: { alElegir?: () => void }) {
+  const rutaActual = usePathname()
+
+  return (
+    <nav aria-label="Secciones del panel" className="flex flex-col gap-6">
+      {GRUPOS_DEL_PANEL.map((grupo) => (
+        <div key={grupo.titulo} className="flex flex-col gap-1">
+          <h2 className="px-3 pb-1 font-sans text-[0.8rem] font-medium tracking-normal text-musgo">
+            {grupo.titulo}
+          </h2>
+          <ul className="flex flex-col gap-0.5">
+            {grupo.secciones.map((seccion) => (
+              <li key={seccion.etiqueta}>
+                <ElementoNavegacion seccion={seccion} activa={seccion.ruta === rutaActual} alElegir={alElegir} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  )
+}
+
+function ElementoNavegacion({
+  seccion,
+  activa,
+  alElegir,
+}: {
+  seccion: Seccion
+  activa: boolean
+  alElegir?: () => void
+}) {
+  const Icono = seccion.icono
+  const base = "flex h-10 items-center gap-3 rounded-lg px-3 text-[0.95rem]"
+
+  if (!seccion.ruta) {
+    return (
+      <span
+        aria-disabled="true"
+        title={`Disponible en la fase ${seccion.fase}`}
+        className={cn(base, "cursor-default text-musgo/70")}
+      >
+        <Icono className="size-[1.1rem] shrink-0" aria-hidden />
+        <span className="flex-1">{seccion.etiqueta}</span>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[0.72rem] text-musgo">Fase {seccion.fase}</span>
+      </span>
+    )
+  }
+
+  return (
+    <Link
+      href={seccion.ruta}
+      onClick={alElegir}
+      aria-current={activa ? "page" : undefined}
+      className={cn(
+        base,
+        "transition-colors",
+        activa ? "bg-brote font-semibold text-hoja" : "text-tinta hover:bg-muted",
+      )}
+    >
+      <Icono className={cn("size-[1.1rem] shrink-0", activa ? "text-bosque" : "text-musgo")} aria-hidden />
+      {seccion.etiqueta}
+    </Link>
+  )
+}

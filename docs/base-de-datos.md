@@ -1,0 +1,67 @@
+# Base de datos
+
+Proyecto Supabase `inventory-manager` (us-east-1, Postgres 17, plan Free). 17 tablas, todas con RLS. El stock de cada producto es la suma de sus movimientos (kardex), y solo lo cambian las funciones RPC.
+
+## Migraciones
+
+| Archivo | Contenido |
+| --- | --- |
+| `…0100_base.sql` | Extensiones, esquema `private`, tipos (enums) y utilidades |
+| `…0200_tablas.sql` | Tablas, restricciones `check`, índices y la fila de configuración |
+| `…0300_disparadores.sql` | `actualizado_en`, nombres normalizados, historial de precios, auditoría, registros inmutables, alta de perfiles desde Auth |
+| `…0400_seguridad_rls.sql` | Funciones de identidad, RLS, políticas y permisos por columna |
+| `…0500_operaciones.sql` | Funciones RPC de negocio |
+| `…0600_almacenamiento.sql` | Bucket `productos` y sus políticas |
+
+## Quién puede qué
+
+| Rol | Cómo entra | Qué puede hacer en la base de datos |
+| --- | --- | --- |
+| `anon` | Sin sesión | Nada |
+| `admin` | Correo y contraseña | Leer todo; editar catálogo, configuración y notas del día; llamar a las RPC de admin |
+| `equipo` | Cuenta técnica de la tablet | No lee tablas. Solo `registrar_venta`, `registrar_salida`, `verificar_credenciales` y `cambios_desde` |
+| `dependiente` | Se identifica ante la tablet | Con sesión propia no ve nada: trabaja a través de la cuenta de la tablet |
+
+`stock_actual` y `costo_promedio` no se pueden escribir ni siquiera como admin (permisos por columna). Movimientos, líneas de venta, abastecimientos, historial y auditoría son inmutables (disparador `REGISTRO_INMUTABLE`).
+
+## Funciones RPC
+
+| Función | Quién | Qué hace |
+| --- | --- | --- |
+| `registrar_venta(p_venta)` | Tablet | Valida y guarda la venta; idempotente por `id` |
+| `anular_venta(id, motivo)` | Admin | Anula la venta completa y devuelve el stock |
+| `registrar_salida(p_salida)` | Tablet o admin | Merma sin aprobación; idempotente por `id` |
+| `anular_salida(id, motivo)` | Admin | Anula una salida y devuelve el stock |
+| `registrar_abastecimiento(p)` | Admin | Entrada en unidades, libras o paquetes; recalcula el costo promedio |
+| `registrar_ajuste(producto, cantidad_real, motivo)` | Admin | Fija el stock a la cantidad real |
+| `crear_conteo(alcance, categoria)` / `confirmar_conteo(id)` | Admin | Conteo físico y sus ajustes |
+| `verificar_credenciales(correo, contrasena)` | Tablet | Comprueba una contraseña; bloquea 5 min tras 5 fallos |
+| `cambios_desde(fecha)` | Tablet | Lo que cambió desde la última sincronización, sin costos |
+| `resumen_dia(fecha)` | Admin | Total del día, por usuario, anuladas y nota |
+| `descuadres_stock()` | Admin | Productos cuyo stock no coincide con el kardex |
+
+Errores: `P0001` con códigos en mayúsculas (`TOTAL_NO_CUADRA`, `CANTIDAD_DEBE_SER_ENTERA`, `VENTA_YA_ANULADA`…) y `42501` para `NO_AUTORIZADO` / `EQUIPO_NO_AUTORIZADO`.
+
+## Cuentas
+
+Toda cuenta de Auth necesita `app_metadata.rol` (y `usuario`): el disparador `crear_perfil_al_registrar` crea su perfil y rechaza cuentas sin rol. Por eso las cuentas se crean desde el servidor (script del admin; dependientes y tablets desde el panel en las fases 2 y 3), nunca con «Invite user» del panel de Supabase.
+
+## Asesores de Supabase
+
+- **Seguridad:** 0 errores. 12 avisos `authenticated_security_definer_function_executable`, uno por cada RPC. Son intencionales: las RPC necesitan permisos elevados para escribir lo que el usuario no puede escribir directamente, y cada una comprueba el rol antes de hacer nada (las pruebas 6, 7 y 19 lo confirman).
+- **Rendimiento:** 0 errores ni avisos. Los índices aparecen como «sin uso» (INFO) porque la base aún no tiene datos.
+
+## Pruebas (pgTAP)
+
+`supabase/tests/database.test.sql` tiene 33 pruebas: RLS en todas las tablas, accesos prohibidos por rol, abastecimiento en paquetes y libras, venta con centavos, idempotencia, rechazo de decimales y de totales que no cuadran, que los costos nunca lleguen a la tablet, anulaciones, conteo físico, coherencia stock-kardex e inmutabilidad del kardex.
+
+Todo corre dentro de una transacción que se deshace al final: no deja datos.
+
+- Con la CLI de Supabase: `supabase test db`.
+- Sin CLI: pegar el archivo en el SQL Editor de Supabase y ejecutarlo.
+
+Resultado del 01/12/2026 contra el proyecto: **33 de 33 correctas**, y la base quedó vacía después.
+
+## Para la versión 2
+
+El cierre de caja por turno se añade con una migración nueva (tabla `turnos` y columna `ventas.turno_id`). No se creó vacía ahora para no dejar tablas sin uso.
