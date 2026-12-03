@@ -33,6 +33,6 @@ export function FotoProducto({
   return (
     // Las fotos ya llegan recortadas y en WebP de 600 px: no hace falta optimizarlas otra vez.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt="" loading="lazy" decoding="async" width={600} height={600} className={cn(clases, "object-cover")} />
+    <img src={url} alt="" loading={tamano === "lg" ? "eager" : "lazy"} decoding="async" width={600} height={600} className={cn(clases, "object-cover")} />
   )
 }

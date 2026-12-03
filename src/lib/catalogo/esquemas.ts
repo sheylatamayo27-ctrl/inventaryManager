@@ -30,7 +30,7 @@ export type UnidadVenta = (typeof UNIDADES_VENTA)[number]
 
 export const esquemaCategoria = z.object({
   nombre: z
-    .string()
+    .string({ error: "Escribe el nombre de la categoría." })
     .trim()
     .min(2, { error: "El nombre debe tener al menos 2 letras." })
     .max(40, { error: "El nombre puede tener como máximo 40 caracteres." }),
@@ -40,7 +40,7 @@ export const esquemaCategoria = z.object({
 
 const camposProducto = {
   nombre: z
-    .string()
+    .string({ error: "Escribe el nombre del producto." })
     .trim()
     .min(2, { error: "El nombre debe tener al menos 2 letras." })
     .max(80, { error: "El nombre puede tener como máximo 80 caracteres." }),
