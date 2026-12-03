@@ -1,0 +1,366 @@
+"use client"
+
+import { ImagePlus, Loader2, Trash2, TriangleAlert } from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useEffect, useRef, useState, useTransition } from "react"
+import { Controller, useForm, useWatch, type FieldErrors, type FieldPath, type Resolver } from "react-hook-form"
+import { toast } from "sonner"
+
+import { AvisoError, Campo } from "@/components/panel/campo"
+import { FotoProducto } from "@/components/panel/foto-producto"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
+import { actualizarProducto, crearProducto, type Resultado } from "@/lib/catalogo/acciones"
+import { comprimirFoto } from "@/lib/catalogo/comprimir-foto"
+import type { Categoria, Producto } from "@/lib/catalogo/consultas"
+import { esquemaProducto, esquemaProductoNuevo, type UnidadVenta } from "@/lib/catalogo/esquemas"
+import { formatearCUP } from "@/lib/formato"
+import { cn } from "@/lib/utils"
+
+type Props =
+  | { modo: "crear"; categorias: Categoria[] }
+  | { modo: "editar"; categorias: Categoria[]; producto: Producto; tieneMovimientos: boolean }
+
+type Valores = {
+  nombre: string
+  categoria_id: string
+  unidad_venta: UnidadVenta
+  precio_venta: string
+  stock_minimo: string
+  unidades_por_paquete: string
+  descripcion: string
+  codigo_interno: string
+  stock_inicial: string
+  costo_inicial: string
+}
+
+const aTexto = (valor: number | null | undefined) => (valor === null || valor === undefined ? "" : String(valor).replace(".", ","))
+const aNumero = (texto: string) => {
+  const limpio = texto.trim().replace(",", ".")
+  return limpio === "" ? null : Number(limpio)
+}
+
+/** Los campos vacíos cuentan como «sin valor» para el esquema. */
+function vacioComoAusente<T extends Record<string, unknown>>(valores: T) {
+  return Object.fromEntries(Object.entries(valores).map(([k, v]) => [k, v === "" ? undefined : v]))
+}
+
+/**
+ * Valida con el mismo esquema que usa el servidor. El formulario guarda textos
+ * («12,5») y el esquema los convierte en números al validar.
+ */
+function resolverCon(esquema: typeof esquemaProducto | typeof esquemaProductoNuevo): Resolver<Valores> {
+  return (valores) => {
+    const resultado = esquema.safeParse(vacioComoAusente(valores))
+    if (resultado.success) return { values: valores, errors: {} }
+
+    const errores: FieldErrors<Valores> = {}
+    for (const problema of resultado.error.issues) {
+      const campo = problema.path.join(".") as keyof Valores
+      if (campo && !errores[campo]) errores[campo] = { type: "validacion", message: problema.message }
+    }
+    return { values: {}, errors: errores }
+  }
+}
+
+export function FormularioProducto(props: Props) {
+  const router = useRouter()
+  const esNuevo = props.modo === "crear"
+  const producto = props.modo === "editar" ? props.producto : null
+  const [guardando, iniciar] = useTransition()
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
+
+  const formulario = useForm<Valores>({
+    resolver: resolverCon(esNuevo ? esquemaProductoNuevo : esquemaProducto),
+    defaultValues: {
+      nombre: producto?.nombre ?? "",
+      categoria_id: producto?.categoria_id ?? (props.categorias.length === 1 ? props.categorias[0].id : ""),
+      unidad_venta: producto?.unidad_venta ?? "unidad",
+      precio_venta: aTexto(producto?.precio_venta),
+      stock_minimo: aTexto(producto?.stock_minimo ?? 0),
+      unidades_por_paquete: aTexto(producto?.unidades_por_paquete),
+      descripcion: producto?.descripcion ?? "",
+      codigo_interno: producto?.codigo_interno ?? "",
+      stock_inicial: "",
+      costo_inicial: "",
+    },
+  })
+
+  const { register, control, handleSubmit, setError, formState } = formulario
+  const errores = formState.errors
+  const [unidad, precio, costoInicial] = useWatch({ control, name: ["unidad_venta", "precio_venta", "costo_inicial"] })
+
+  // Foto: se comprime en el navegador antes de enviarla.
+  const [foto, setFoto] = useState<Blob | null>(null)
+  const [vistaPrevia, setVistaPrevia] = useState<string | null>(null)
+  const [quitarFoto, setQuitarFoto] = useState(false)
+  const [procesandoFoto, setProcesandoFoto] = useState(false)
+  const selectorFoto = useRef<HTMLInputElement>(null)
+
+  useEffect(() => () => void (vistaPrevia && URL.revokeObjectURL(vistaPrevia)), [vistaPrevia])
+
+  async function alElegirFoto(archivo: File | undefined) {
+    if (!archivo) return
+    setProcesandoFoto(true)
+    setErrorGeneral(null)
+    try {
+      const comprimida = await comprimirFoto(archivo)
+      setFoto(comprimida)
+      setVistaPrevia(URL.createObjectURL(comprimida))
+      setQuitarFoto(false)
+    } catch {
+      setErrorGeneral("No se pudo leer esa imagen. Prueba con otra foto (JPG o PNG).")
+    } finally {
+      setProcesandoFoto(false)
+      if (selectorFoto.current) selectorFoto.current.value = ""
+    }
+  }
+
+  function enviar(valores: Valores) {
+    setErrorGeneral(null)
+    const datos = new FormData()
+    datos.set("datos", JSON.stringify(vacioComoAusente(valores)))
+    if (foto) datos.set("foto", new File([foto], "foto.webp", { type: "image/webp" }))
+    if (quitarFoto) datos.set("quitar_foto", "1")
+
+    iniciar(async () => {
+      const resultado: Resultado = producto ? await actualizarProducto(producto.id, datos) : await crearProducto(datos)
+      if (!resultado.ok) {
+        setErrorGeneral(resultado.error)
+        for (const [campo, mensaje] of Object.entries(resultado.campos ?? {})) {
+          setError(campo as FieldPath<Valores>, { message: mensaje })
+        }
+        return
+      }
+      toast.success(producto ? "Cambios guardados" : `Producto «${valores.nombre.trim()}» creado`)
+      router.push(`/admin/productos/${resultado.id}`)
+    })
+  }
+
+  const precioNumero = aNumero(precio)
+  const costoReferencia = producto ? producto.costo_promedio : aNumero(costoInicial)
+  const vendeABajoCosto = precioNumero !== null && costoReferencia !== null && costoReferencia > 0 && precioNumero < costoReferencia
+  const sufijo = unidad === "libra" ? "por libra" : "por unidad"
+  const fotoActual = quitarFoto ? null : producto?.foto_path ?? null
+
+  if (props.categorias.length === 0) {
+    return (
+      <section className="tarjeta flex flex-col items-center gap-3 px-6 py-10 text-center">
+        <h2 className="text-lg font-semibold text-tinta">Primero crea una categoría</h2>
+        <p className="max-w-[42ch] text-musgo">Cada producto pertenece a una categoría, que es la pestaña donde aparece en la tablet.</p>
+        <Button asChild>
+          <Link href="/admin/categorias">Ir a Categorías</Link>
+        </Button>
+      </section>
+    )
+  }
+
+  return (
+    <form onSubmit={handleSubmit(enviar)} noValidate className="grid gap-5 lg:grid-cols-[1fr_20rem]">
+      <div className="flex flex-col gap-5">
+        <section className="tarjeta flex flex-col gap-5 p-5 sm:p-6" aria-labelledby="titulo-datos">
+          <h2 id="titulo-datos" className="text-lg font-semibold text-tinta">
+            Datos del producto
+          </h2>
+
+          <Campo id="nombre" etiqueta="Nombre" error={errores.nombre?.message}>
+            <Input id="nombre" autoComplete="off" maxLength={80} aria-invalid={!!errores.nombre} {...register("nombre")} />
+          </Campo>
+
+          <Campo id="categoria" etiqueta="Categoría" error={errores.categoria_id?.message}>
+            <Controller
+              control={control}
+              name="categoria_id"
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger id="categoria" className="w-full" aria-invalid={!!errores.categoria_id}>
+                    <SelectValue placeholder="Elige una categoría" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {props.categorias.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.nombre}
+                        {c.activa ? "" : " (inactiva)"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Campo>
+
+          <fieldset className="flex flex-col gap-1.5" disabled={props.modo === "editar" && props.tieneMovimientos}>
+            <legend className="mb-1.5 text-[0.92rem] font-medium">Se vende por</legend>
+            <Controller
+              control={control}
+              name="unidad_venta"
+              render={({ field }) => (
+                <div className="grid grid-cols-2 gap-2" role="radiogroup">
+                  {(
+                    [
+                      ["unidad", "Unidad", "Latas, paquetes, piezas"],
+                      ["libra", "Libra", "Se pesa en la balanza"],
+                    ] as const
+                  ).map(([valor, titulo, detalle]) => (
+                    <button
+                      key={valor}
+                      type="button"
+                      role="radio"
+                      aria-checked={field.value === valor}
+                      onClick={() => field.onChange(valor)}
+                      className={cn(
+                        "flex flex-col items-start rounded-xl border px-4 py-3 text-left transition-colors disabled:opacity-60",
+                        field.value === valor ? "border-bosque bg-brote ring-1 ring-bosque" : "border-linea bg-white hover:bg-papel",
+                      )}
+                    >
+                      <span className="font-semibold text-tinta">{titulo}</span>
+                      <span className="text-sm text-musgo">{detalle}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+            {props.modo === "editar" && props.tieneMovimientos ? (
+              <p className="text-sm text-musgo">No se puede cambiar: el producto ya tiene entradas o ventas.</p>
+            ) : null}
+          </fieldset>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Campo id="precio" etiqueta={`Precio de venta (CUP ${sufijo})`} error={errores.precio_venta?.message}>
+              <Input id="precio" inputMode="decimal" autoComplete="off" aria-invalid={!!errores.precio_venta} {...register("precio_venta")} />
+            </Campo>
+            <Campo
+              id="stock-minimo"
+              etiqueta="Stock mínimo"
+              error={errores.stock_minimo?.message}
+              ayuda="Avisa cuando queda esto o menos."
+            >
+              <Input id="stock-minimo" inputMode="decimal" autoComplete="off" aria-invalid={!!errores.stock_minimo} {...register("stock_minimo")} />
+            </Campo>
+          </div>
+
+          {vendeABajoCosto ? (
+            <p className="flex items-start gap-2 rounded-lg bg-aviso-fondo px-3 py-2.5 text-sm text-aviso">
+              <TriangleAlert className="mt-px size-4 shrink-0" aria-hidden />
+              El precio está por debajo del costo ({formatearCUP(costoReferencia as number)}). Se puede guardar, pero se
+              venderá con pérdida.
+            </p>
+          ) : null}
+
+          {unidad === "unidad" ? (
+            <Campo
+              id="paquete"
+              etiqueta="Unidades por paquete"
+              opcional
+              error={errores.unidades_por_paquete?.message}
+              ayuda="Si lo compras en paquetes (por ejemplo, 10 salchichas), podrás registrar las entradas por paquete."
+            >
+              <Input id="paquete" inputMode="numeric" autoComplete="off" className="sm:max-w-48" {...register("unidades_por_paquete")} />
+            </Campo>
+          ) : null}
+        </section>
+
+        {esNuevo ? (
+          <section className="tarjeta flex flex-col gap-5 p-5 sm:p-6" aria-labelledby="titulo-stock">
+            <div>
+              <h2 id="titulo-stock" className="text-lg font-semibold text-tinta">
+                Stock inicial
+              </h2>
+              <p className="text-musgo">Lo que hay ahora en la tienda. Si no tienes, déjalo vacío y regístralo después como abastecimiento.</p>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Campo
+                id="stock-inicial"
+                etiqueta={unidad === "libra" ? "Libras que hay" : "Unidades que hay"}
+                opcional
+                error={errores.stock_inicial?.message}
+              >
+                <Input id="stock-inicial" inputMode="decimal" autoComplete="off" {...register("stock_inicial")} />
+              </Campo>
+              <Campo id="costo-inicial" etiqueta={`Costo de compra (CUP ${sufijo})`} opcional error={errores.costo_inicial?.message}>
+                <Input id="costo-inicial" inputMode="decimal" autoComplete="off" {...register("costo_inicial")} />
+              </Campo>
+            </div>
+          </section>
+        ) : null}
+
+        <section className="tarjeta flex flex-col gap-5 p-5 sm:p-6" aria-labelledby="titulo-extra">
+          <h2 id="titulo-extra" className="text-lg font-semibold text-tinta">
+            Más datos
+          </h2>
+          <Campo id="descripcion" etiqueta="Descripción corta" opcional error={errores.descripcion?.message}>
+            <Textarea id="descripcion" rows={2} maxLength={200} {...register("descripcion")} />
+          </Campo>
+          <Campo
+            id="codigo"
+            etiqueta="Código interno"
+            opcional
+            error={errores.codigo_interno?.message}
+            ayuda="Un código propio de la tienda, si lo usan."
+          >
+            <Input id="codigo" autoComplete="off" maxLength={30} className="sm:max-w-64" {...register("codigo_interno")} />
+          </Campo>
+        </section>
+      </div>
+
+      <aside className="flex flex-col gap-5">
+        <section className="tarjeta flex flex-col items-center gap-4 p-5" aria-labelledby="titulo-foto">
+          <h2 id="titulo-foto" className="self-start text-lg font-semibold text-tinta">
+            Foto
+          </h2>
+          {vistaPrevia ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={vistaPrevia} alt="Vista previa de la foto" className="size-40 rounded-2xl border border-linea object-cover" />
+          ) : (
+            <FotoProducto ruta={fotoActual} nombre={formulario.getValues("nombre") || "?"} tamano="lg" className="size-40" />
+          )}
+          <input
+            ref={selectorFoto}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            id="selector-foto"
+            onChange={(e) => alElegirFoto(e.target.files?.[0])}
+          />
+          <div className="flex w-full flex-col gap-2">
+            <Button type="button" variant="outline" disabled={procesandoFoto} onClick={() => selectorFoto.current?.click()}>
+              {procesandoFoto ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />}
+              {vistaPrevia || fotoActual ? "Cambiar foto" : "Elegir foto"}
+            </Button>
+            {vistaPrevia || fotoActual ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-musgo"
+                onClick={() => {
+                  setFoto(null)
+                  setVistaPrevia(null)
+                  setQuitarFoto(true)
+                }}
+              >
+                <Trash2 className="size-4" aria-hidden />
+                Quitar foto
+              </Button>
+            ) : null}
+          </div>
+          <p className="text-center text-sm text-musgo">Se recorta en cuadrado y se reduce sola para que cargue rápido.</p>
+        </section>
+
+        <div className="flex flex-col gap-3 lg:sticky lg:top-6">
+          {errorGeneral ? <AvisoError>{errorGeneral}</AvisoError> : null}
+          <Button type="submit" size="lg" disabled={guardando || procesandoFoto} className="w-full">
+            {guardando ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+            {guardando ? "Guardando…" : esNuevo ? "Crear producto" : "Guardar cambios"}
+          </Button>
+          <Button asChild variant="ghost" size="lg" className="w-full">
+            <Link href={producto ? `/admin/productos/${producto.id}` : "/admin/productos"}>Cancelar</Link>
+          </Button>
+        </div>
+      </aside>
+    </form>
+  )
+}
+

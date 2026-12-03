@@ -7,6 +7,7 @@ import {
   PackageMinus,
   ReceiptText,
   Settings,
+  Tags,
   Truck,
   Users,
   type LucideIcon,
@@ -36,8 +37,9 @@ export const GRUPOS_DEL_PANEL: GrupoSecciones[] = [
   {
     titulo: "Inventario",
     secciones: [
-      { etiqueta: "Productos", icono: Package, fase: 1 },
-      { etiqueta: "Abastecimiento", icono: Truck, fase: 1 },
+      { etiqueta: "Productos", icono: Package, ruta: "/admin/productos" },
+      { etiqueta: "Categorías", icono: Tags, ruta: "/admin/categorias" },
+      { etiqueta: "Abastecimiento", icono: Truck, ruta: "/admin/abastecimientos" },
       { etiqueta: "Conteos", icono: ClipboardCheck, fase: 3 },
     ],
   },

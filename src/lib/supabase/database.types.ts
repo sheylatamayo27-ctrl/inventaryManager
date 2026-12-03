@@ -345,6 +345,7 @@ export type Database = {
       anular_venta: { Args: { p_motivo: string; p_venta_id: string }; Returns: Json }
       cambios_desde: { Args: { p_desde?: string }; Returns: Json }
       confirmar_conteo: { Args: { p_conteo_id: string }; Returns: Json }
+      crear_producto: { Args: { p_producto: Json }; Returns: Json }
       crear_conteo: {
         Args: { p_alcance: Database["public"]["Enums"]["alcance_conteo"]; p_categoria_id?: string }
         Returns: string

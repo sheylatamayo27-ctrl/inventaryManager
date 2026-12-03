@@ -2,13 +2,31 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { Suspense } from "react"
 
 import { cn } from "@/lib/utils"
 import { GRUPOS_DEL_PANEL, type Seccion } from "./secciones"
 
-export function Navegacion({ alElegir }: { alElegir?: () => void }) {
-  const rutaActual = usePathname()
+type PropsNavegacion = { alElegir?: () => void }
 
+/**
+ * La ruta actual solo se conoce al navegar (las páginas con [id] no se
+ * prerenderizan), así que el menú sale al instante sin resaltar y la sección
+ * activa se marca en cuanto llega la ruta.
+ */
+export function Navegacion({ alElegir }: PropsNavegacion) {
+  return (
+    <Suspense fallback={<ListaNavegacion rutaActual={null} alElegir={alElegir} />}>
+      <NavegacionConRuta alElegir={alElegir} />
+    </Suspense>
+  )
+}
+
+function NavegacionConRuta({ alElegir }: PropsNavegacion) {
+  return <ListaNavegacion rutaActual={usePathname()} alElegir={alElegir} />
+}
+
+function ListaNavegacion({ rutaActual, alElegir }: PropsNavegacion & { rutaActual: string | null }) {
   return (
     <nav aria-label="Secciones del panel" className="flex flex-col gap-6">
       {GRUPOS_DEL_PANEL.map((grupo) => (
@@ -19,7 +37,7 @@ export function Navegacion({ alElegir }: { alElegir?: () => void }) {
           <ul className="flex flex-col gap-0.5">
             {grupo.secciones.map((seccion) => (
               <li key={seccion.etiqueta}>
-                <ElementoNavegacion seccion={seccion} activa={seccion.ruta === rutaActual} alElegir={alElegir} />
+                <ElementoNavegacion seccion={seccion} activa={esSeccionActiva(seccion.ruta, rutaActual)} alElegir={alElegir} />
               </li>
             ))}
           </ul>
@@ -27,6 +45,13 @@ export function Navegacion({ alElegir }: { alElegir?: () => void }) {
       ))}
     </nav>
   )
+}
+
+/** Inicio solo está activo en /admin; las demás secciones, también en sus subpáginas. */
+function esSeccionActiva(ruta: string | undefined, rutaActual: string | null): boolean {
+  if (!ruta || rutaActual === null) return false
+  if (ruta === "/admin") return rutaActual === ruta
+  return rutaActual === ruta || rutaActual.startsWith(`${ruta}/`)
 }
 
 function ElementoNavegacion({

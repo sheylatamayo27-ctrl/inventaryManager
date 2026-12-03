@@ -6,6 +6,10 @@ import {
   formatearDiaCorto,
   formatearFechaLarga,
   formatearImporteCorto,
+  formatearCantidad,
+  formatearPorcentaje,
+  formatearFechaCorta,
+  inicioDelDiaEnTienda,
   restarDias,
   ultimosDias,
 } from "./formato"
@@ -42,5 +46,28 @@ describe("fechas de la tienda", () => {
   it("escribe las fechas en español", () => {
     expect(formatearFechaLarga("2026-12-01")).toBe("martes, 1 de diciembre")
     expect(formatearDiaCorto("2026-12-01")).toBe("mar")
+  })
+})
+
+describe("cantidades", () => {
+  it("muestra unidades enteras y libras con dos decimales", () => {
+    expect(formatearCantidad(16, "unidad")).toBe("16 u")
+    expect(formatearCantidad(38.63, "libra")).toBe("38,63 lb")
+    expect(formatearCantidad(40, "libra")).toBe("40,00 lb")
+  })
+
+  it("formatea márgenes y fechas cortas", () => {
+    expect(formatearPorcentaje(0.325)).toMatch(/^32,5\s%$/)
+    expect(formatearFechaCorta("2026-12-01")).toBe("01/12/2026")
+  })
+})
+
+describe("inicio del día en la tienda", () => {
+  it("en invierno Cuba está en UTC−5", () => {
+    expect(inicioDelDiaEnTienda("2026-12-01")).toBe("2026-12-01T05:00:00.000Z")
+  })
+
+  it("en verano Cuba está en UTC−4", () => {
+    expect(inicioDelDiaEnTienda("2026-07-01")).toBe("2026-07-01T04:00:00.000Z")
   })
 })

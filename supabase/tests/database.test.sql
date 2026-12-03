@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(33);
+select plan(41);
 
 -- Datos de prueba --------------------------------------------------------------
 
@@ -47,10 +47,10 @@ select is(
   (select count(*) from pg_tables where schemaname = 'public' and not rowsecurity), 0::bigint,
   'Todas las tablas de public tienen RLS');
 select is(
-  (select count(*) from public.perfiles), 3::bigint,
+  (select count(*) from public.perfiles where id::text like '00000000-0000-4000-8000-%'), 3::bigint,
   'Cada cuenta de Auth crea su perfil');
 select is(
-  (select nombre || '|' || nombre_normalizado from public.categorias), 'Cárnicos|carnicos',
+  (select nombre || '|' || nombre_normalizado from public.categorias where id = '00000000-0000-4000-8000-0000000000c1'), 'Cárnicos|carnicos',
   'Los nombres se limpian y se normalizan sin tildes');
 
 -- 2. Accesos prohibidos --------------------------------------------------------
@@ -77,7 +77,7 @@ select lives_ok($$ select public.registrar_abastecimiento('{
     {"producto_id": "00000000-0000-4000-8000-000000000052", "modo": "unidades", "cantidad": 40, "costo": 300}
   ]}') $$, 'El admin registra un abastecimiento en paquetes y en libras');
 select results_eq(
-  $$ select stock_actual, costo_promedio from public.productos order by nombre $$,
+  $$ select stock_actual, costo_promedio from public.productos where id::text like '00000000-0000-4000-8000-%' order by nombre $$,
   $$ values (40.00::numeric, 300.0000::numeric), (20.00::numeric, 50.0000::numeric) $$,
   'Paquetes se convierten a unidades y costo por unidad (RN-46)');
 select throws_ok($$ update public.productos set stock_actual = 999 $$, '42501', null,
@@ -128,7 +128,7 @@ select lives_ok($$ select public.registrar_salida('{
 reset role;
 
 select results_eq(
-  $$ select stock_actual from public.productos order by nombre $$,
+  $$ select stock_actual from public.productos where id::text like '00000000-0000-4000-8000-%' order by nombre $$,
   $$ values (38.63::numeric), (16.00::numeric) $$,
   'La venta y la salida descuentan el stock');
 
@@ -145,7 +145,7 @@ select is(public.resumen_dia() ->> 'anuladas', '1', 'El resumen del día cuenta 
 reset role;
 
 select results_eq(
-  $$ select stock_actual from public.productos order by nombre $$,
+  $$ select stock_actual from public.productos where id::text like '00000000-0000-4000-8000-%' order by nombre $$,
   $$ values (40.00::numeric), (20.00::numeric) $$,
   'Las anulaciones devuelven el stock (RN-40)');
 
@@ -167,6 +167,51 @@ select is((select stock_actual from public.productos where nombre = 'Pollo'), 39
   'El conteo ajusta el stock a lo contado (RN-34)');
 select throws_ok($$ update public.movimientos set cantidad = 1 $$, 'P0001', 'REGISTRO_INMUTABLE',
   'El kardex no se puede editar (RN-07)');
+
+-- 7. Alta de producto con stock inicial (RF-22) --------------------------------
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000a');
+select lives_ok($$ select public.crear_producto('{
+  "nombre": "Arroz", "categoria_id": "00000000-0000-4000-8000-0000000000c1", "unidad_venta": "libra",
+  "precio_venta": 120, "stock_minimo": 10, "stock_inicial": 50.5, "costo_inicial": 90}') $$,
+  'El admin crea un producto con stock inicial');
+select throws_ok($$ select public.crear_producto('{
+  "nombre": " arroz ", "categoria_id": "00000000-0000-4000-8000-0000000000c1", "unidad_venta": "libra",
+  "precio_venta": 100}') $$, '23505', null, 'No se repite el nombre de un producto activo (RN-02)');
+reset role;
+select results_eq(
+  $$ select p.stock_actual, p.costo_promedio, a.nota
+       from public.productos p
+       join public.abastecimiento_lineas l on l.producto_id = p.id
+       join public.abastecimientos a on a.id = l.abastecimiento_id
+      where p.nombre = 'Arroz' $$,
+  $$ values (50.50::numeric, 90.0000::numeric, 'Stock inicial'::text) $$,
+  'El stock inicial entra como un abastecimiento con su costo');
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000d');
+select throws_ok($$ select public.crear_producto('{"nombre": "Café", "categoria_id": "00000000-0000-4000-8000-0000000000c1", "unidad_venta": "unidad", "precio_venta": 50}') $$,
+  '42501', 'NO_AUTORIZADO', 'Un dependiente no puede crear productos');
+reset role;
+
+-- 8. Catálogo desde el panel (escrituras directas del admin con RLS) -----------
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000a');
+select lives_ok($$ insert into public.categorias (nombre, orden) values ('  Bebidas   frías ', 2) $$,
+  'El admin crea una categoría desde el panel');
+select lives_ok($$ update public.productos set nombre = 'Pollo  entero', precio_venta = 360
+                    where id = '00000000-0000-4000-8000-000000000052' $$,
+  'El admin renombra un producto y cambia su precio');
+reset role;
+select results_eq(
+  $$ select (select nombre_normalizado from public.categorias where nombre = 'Bebidas frías'),
+            (select nombre from public.productos where id = '00000000-0000-4000-8000-000000000052') $$,
+  $$ values ('bebidas frias'::text, 'Pollo entero'::text) $$,
+  'Los nombres se limpian y normalizan también desde el panel');
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000d');
+select throws_ok($$ insert into public.categorias (nombre) values ('Dulces') $$,
+  '42501', null, 'Un dependiente no puede crear categorías');
+reset role;
 
 select * from finish();
 rollback;

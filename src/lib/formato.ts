@@ -91,3 +91,57 @@ const horaYFecha = new Intl.DateTimeFormat("es", {
 export function formatearMomento(instanteIso: string): string {
   return horaYFecha.format(new Date(instanteIso))
 }
+
+const cantidadLibras = new Intl.NumberFormat("es", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: "always",
+})
+
+/** Cantidad con su unidad: 16 → "16 u"; 38.63 en libras → "38,63 lb". */
+export function formatearCantidad(valor: number, unidad: "unidad" | "libra"): string {
+  return unidad === "libra"
+    ? `${conEspacioDeMiles(cantidadLibras, valor)} lb`
+    : `${conEspacioDeMiles(numeroEntero, valor)} u`
+}
+
+const porcentaje = new Intl.NumberFormat("es", { style: "percent", maximumFractionDigits: 1 })
+
+/** 0.325 → "32,5 %" */
+export function formatearPorcentaje(fraccion: number): string {
+  return porcentaje.format(fraccion)
+}
+
+const soloFecha = new Intl.DateTimeFormat("es", {
+  timeZone: "UTC",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+})
+
+/** "2026-12-01" → "01/12/2026" */
+export function formatearFechaCorta(fechaIso: string): string {
+  return soloFecha.format(new Date(`${fechaIso}T12:00:00Z`))
+}
+
+const partesEnTienda = new Intl.DateTimeFormat("en-US", {
+  timeZone: ZONA_TIENDA,
+  hourCycle: "h23",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+})
+
+/**
+ * Instante (ISO, UTC) en que empieza un día en la tienda. Cuba cambia de
+ * horario en verano (UTC−5 / UTC−4), así que el desfase se calcula para esa fecha.
+ */
+export function inicioDelDiaEnTienda(fechaIso: string): string {
+  const aproximado = new Date(`${fechaIso}T00:00:00Z`)
+  const partes = Object.fromEntries(partesEnTienda.formatToParts(aproximado).map((p) => [p.type, Number(p.value)]))
+  const comoUtc = Date.UTC(partes.year, partes.month - 1, partes.day, partes.hour, partes.minute)
+  const desfase = comoUtc - aproximado.getTime()
+  return new Date(aproximado.getTime() - desfase).toISOString()
+}
