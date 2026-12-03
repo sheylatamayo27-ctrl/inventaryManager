@@ -345,7 +345,11 @@ export type Database = {
       anular_venta: { Args: { p_motivo: string; p_venta_id: string }; Returns: Json }
       cambios_desde: { Args: { p_desde?: string }; Returns: Json }
       confirmar_conteo: { Args: { p_conteo_id: string }; Returns: Json }
+      cambiar_contrasena_dependiente: { Args: { p_contrasena: string; p_id: string }; Returns: undefined }
+      cambiar_estado_dependiente: { Args: { p_activo: boolean; p_id: string }; Returns: undefined }
+      crear_dependiente: { Args: { p_contrasena: string; p_nombre: string; p_usuario: string }; Returns: Json }
       crear_producto: { Args: { p_producto: Json }; Returns: Json }
+      dar_de_baja_equipo: { Args: { p_id: string }; Returns: undefined }
       crear_conteo: {
         Args: { p_alcance: Database["public"]["Enums"]["alcance_conteo"]; p_categoria_id?: string }
         Returns: string
@@ -359,6 +363,7 @@ export type Database = {
         Args: { p_cantidad_real: number; p_motivo: string; p_producto_id: string }
         Returns: Json
       }
+      renombrar_dependiente: { Args: { p_id: string; p_nombre: string }; Returns: undefined }
       registrar_equipo: { Args: { p_contrasena: string; p_nombre: string }; Returns: Json }
       registrar_salida: { Args: { p_salida: Json }; Returns: Json }
       registrar_venta: { Args: { p_venta: Json }; Returns: Json }

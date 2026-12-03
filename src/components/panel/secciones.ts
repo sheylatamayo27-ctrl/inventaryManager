@@ -6,6 +6,7 @@ import {
   Package,
   PackageMinus,
   ReceiptText,
+  History,
   Settings,
   Tags,
   Truck,
@@ -29,9 +30,9 @@ export const GRUPOS_DEL_PANEL: GrupoSecciones[] = [
     titulo: "Día a día",
     secciones: [
       { etiqueta: "Inicio", icono: House, ruta: "/admin" },
-      { etiqueta: "Ventas", icono: ReceiptText, fase: 3 },
-      { etiqueta: "Resumen del día", icono: CalendarCheck, fase: 3 },
-      { etiqueta: "Salidas", icono: PackageMinus, fase: 3 },
+      { etiqueta: "Ventas", icono: ReceiptText, ruta: "/admin/ventas" },
+      { etiqueta: "Resumen del día", icono: CalendarCheck, ruta: "/admin/resumen-dia" },
+      { etiqueta: "Salidas", icono: PackageMinus, ruta: "/admin/salidas" },
     ],
   },
   {
@@ -40,15 +41,16 @@ export const GRUPOS_DEL_PANEL: GrupoSecciones[] = [
       { etiqueta: "Productos", icono: Package, ruta: "/admin/productos" },
       { etiqueta: "Categorías", icono: Tags, ruta: "/admin/categorias" },
       { etiqueta: "Abastecimiento", icono: Truck, ruta: "/admin/abastecimientos" },
-      { etiqueta: "Conteos", icono: ClipboardCheck, fase: 3 },
+      { etiqueta: "Conteos", icono: ClipboardCheck, ruta: "/admin/conteos" },
     ],
   },
   {
     titulo: "Tienda",
     secciones: [
       { etiqueta: "Estadísticas", icono: ChartColumn, fase: 4 },
-      { etiqueta: "Dependientes", icono: Users, fase: 3 },
-      { etiqueta: "Configuración", icono: Settings, fase: 3 },
+      { etiqueta: "Dependientes", icono: Users, ruta: "/admin/dependientes" },
+      { etiqueta: "Auditoría", icono: History, ruta: "/admin/auditoria" },
+      { etiqueta: "Configuración", icono: Settings, ruta: "/admin/configuracion" },
     ],
   },
 ]

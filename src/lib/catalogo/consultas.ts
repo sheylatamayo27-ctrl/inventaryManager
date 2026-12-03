@@ -2,16 +2,13 @@ import "server-only"
 
 import { crearClienteServidor } from "@/lib/supabase/server"
 import type { Enum, Tabla } from "@/lib/supabase/database.types"
+import { sinError } from "@/lib/supabase/resultado"
 
 /**
  * Lecturas del catálogo para el panel. Se hacen con la sesión del admin, así
  * que RLS decide qué se ve. Un error de lectura se propaga a error.tsx.
  */
 
-function sinError<T>(resultado: { data: T | null; error: { message: string } | null }, contexto: string): T {
-  if (resultado.error) throw new Error(`${contexto}: ${resultado.error.message}`)
-  return resultado.data as T
-}
 
 // Categorías -------------------------------------------------------------------
 

@@ -25,6 +25,7 @@ import {
 } from "@/lib/formato"
 import { cn } from "@/lib/utils"
 import { BotonEstadoProducto } from "./boton-estado"
+import { DialogoAjuste } from "./dialogo-ajuste"
 
 export const metadata: Metadata = { title: "Producto" }
 
@@ -67,6 +68,7 @@ async function Ficha({ params, searchParams }: PageProps<"/admin/productos/[id]"
         acciones={
           <>
             <BotonEstadoProducto id={producto.id} activo={producto.activo} />
+            <DialogoAjuste productoId={producto.id} unidad={producto.unidad_venta} stockActual={producto.stock_actual} />
             <Button asChild>
               <Link href={`/admin/productos/${producto.id}/editar`}>
                 <Pencil className="size-4" aria-hidden />
@@ -180,8 +182,8 @@ async function Ficha({ params, searchParams }: PageProps<"/admin/productos/[id]"
                   <tr key={m.id}>
                     <td className="px-3 py-2.5 whitespace-nowrap">{formatearMomento(m.ocurrido_en)}</td>
                     <td className="px-3 py-2.5">
-                      {m.referencia_tipo === "abastecimiento" && m.referencia_id ? (
-                        <Link href={`/admin/abastecimientos/${m.referencia_id}`} className="font-medium text-bosque hover:underline">
+                      {enlaceReferencia(m.referencia_tipo, m.referencia_id) ? (
+                        <Link href={enlaceReferencia(m.referencia_tipo, m.referencia_id)!} className="font-medium text-bosque hover:underline">
                           {ETIQUETA_MOVIMIENTO[m.tipo]}
                         </Link>
                       ) : (
@@ -235,6 +237,16 @@ async function Ficha({ params, searchParams }: PageProps<"/admin/productos/[id]"
       </section>
     </>
   )
+}
+
+/** A dónde lleva cada movimiento del kardex: la venta, la entrada, la salida o el conteo que lo originó. */
+function enlaceReferencia(tipo: string, id: string | null): string | null {
+  if (!id) return null
+  if (tipo === "venta") return `/admin/ventas/${id}`
+  if (tipo === "abastecimiento") return `/admin/abastecimientos/${id}`
+  if (tipo === "conteo") return `/admin/conteos/${id}`
+  if (tipo === "salida") return "/admin/salidas"
+  return null
 }
 
 function Dato({ titulo, valor, detalle, tono }: { titulo: string; valor: string; detalle?: string; tono?: "aviso" | "error" }) {

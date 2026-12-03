@@ -10,7 +10,7 @@ import { ListaProductos } from "./lista-productos"
 
 export const metadata: Metadata = { title: "Productos" }
 
-export default function PaginaProductos() {
+export default function PaginaProductos({ searchParams }: PageProps<"/admin/productos">) {
   return (
     <ContenedorPagina>
       <EncabezadoPagina
@@ -26,13 +26,13 @@ export default function PaginaProductos() {
         }
       />
       <Suspense fallback={<CargandoPagina />}>
-        <Contenido />
+        <Contenido searchParams={searchParams} />
       </Suspense>
     </ContenedorPagina>
   )
 }
 
-async function Contenido() {
-  const [productos, categorias] = await Promise.all([listarProductos(), listarCategorias()])
-  return <ListaProductos productos={productos} categorias={categorias} />
+async function Contenido({ searchParams }: Pick<PageProps<"/admin/productos">, "searchParams">) {
+  const [productos, categorias, { filtro }] = await Promise.all([listarProductos(), listarCategorias(), searchParams])
+  return <ListaProductos productos={productos} categorias={categorias} filtroInicial={filtro === "stock-bajo" ? "stock-bajo" : "activos"} />
 }

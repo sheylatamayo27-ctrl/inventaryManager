@@ -16,6 +16,7 @@ Proyecto Supabase `inventory-manager` (us-east-1, Postgres 17, plan Free). 17 ta
 | `20261203000200_normalizar_nombre_definer.sql` | Corrección: el disparador de nombres se ejecuta con permisos del propietario |
 | `20261203000300_fotos_lectura_admin.sql` | Corrección: el admin puede ver las fotos por la API, necesario para borrarlas y reemplazarlas |
 | `20261203000400_registro_equipos.sql` | `private.crear_cuenta` (cuenta de Auth ya confirmada, con su identidad) y RPC `registrar_equipo`, solo para el admin |
+| `20261203000500_usuarios_y_equipos.sql` | Alta, nombre, contraseña y estado de los dependientes, y baja de tablets (revoca sus sesiones) |
 
 Las de la tabla de arriba con «…» empiezan por `20261202000`.
 
@@ -54,19 +55,19 @@ Toda cuenta de Auth necesita `app_metadata.rol` (y `usuario`): el disparador `cr
 
 ## Asesores de Supabase
 
-- **Seguridad:** 0 errores. 14 avisos `authenticated_security_definer_function_executable`, uno por cada RPC (incluidas `crear_producto` y `registrar_equipo`). Son intencionales: las RPC necesitan permisos elevados para escribir lo que el usuario no puede escribir directamente, y cada una comprueba el rol antes de hacer nada (las pruebas 6, 7, 19 y 37 lo confirman). Un aviso más pide activar la protección contra contraseñas filtradas, que en Supabase solo existe en el plan Pro.
+- **Seguridad:** 0 errores. 19 avisos `authenticated_security_definer_function_executable`, uno por cada RPC (incluidas las de catálogo, tablets y dependientes). Son intencionales: las RPC necesitan permisos elevados para escribir lo que el usuario no puede escribir directamente, y cada una comprueba el rol antes de hacer nada (las pruebas 6, 7, 19 y 37 lo confirman). Un aviso más pide activar la protección contra contraseñas filtradas, que en Supabase solo existe en el plan Pro.
 - **Rendimiento:** 0 errores ni avisos. Los índices aparecen como «sin uso» (INFO) porque la base aún no tiene datos.
 
 ## Pruebas (pgTAP)
 
-`supabase/tests/database.test.sql` tiene 46 pruebas: RLS en todas las tablas, accesos prohibidos por rol, abastecimiento en paquetes y libras, venta con centavos, idempotencia, rechazo de decimales y de totales que no cuadran, que los costos nunca lleguen a la tablet, anulaciones, conteo físico, coherencia stock-kardex, inmutabilidad del kardex, alta de productos con stock inicial escrituras directas del admin desde el panel (categorías y productos) y registro de tablets.
+`supabase/tests/database.test.sql` tiene 55 pruebas: RLS en todas las tablas, accesos prohibidos por rol, abastecimiento en paquetes y libras, venta con centavos, idempotencia, rechazo de decimales y de totales que no cuadran, que los costos nunca lleguen a la tablet, anulaciones, conteo físico, coherencia stock-kardex, inmutabilidad del kardex, alta de productos con stock inicial escrituras directas del admin desde el panel (categorías y productos) registro y baja de tablets y gestión de dependientes.
 
 Todo corre dentro de una transacción que se deshace al final: no deja datos.
 
 - Con la CLI de Supabase: `supabase test db`.
 - Sin CLI: pegar el archivo en el SQL Editor de Supabase y ejecutarlo.
 
-Resultado del 03/12/2026 contra el proyecto: **46 de 46 correctas** (las 41 anteriores y, aparte, las 5 del registro de tablets), y la base quedó como estaba.
+Resultado del 03/12/2026 contra el proyecto: **55 de 55 correctas** (las 41 primeras en una pasada y las 14 de tablets y dependientes en otra), y la base quedó como estaba.
 
 ## Para la versión 2
 

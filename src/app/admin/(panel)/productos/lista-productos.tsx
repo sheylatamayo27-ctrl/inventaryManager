@@ -34,16 +34,24 @@ function pasaFiltro(producto: ProductoResumen, filtro: Filtro) {
     case "inactivos":
       return !producto.activo
     case "stock-bajo":
-      return producto.activo && stockBajo(producto.stock_actual, producto.stock_minimo)
+      return producto.activo && (producto.stock_actual < 0 || stockBajo(producto.stock_actual, producto.stock_minimo))
     default:
       return true
   }
 }
 
-export function ListaProductos({ productos, categorias }: { productos: ProductoResumen[]; categorias: Categoria[] }) {
+export function ListaProductos({
+  productos,
+  categorias,
+  filtroInicial = "activos",
+}: {
+  productos: ProductoResumen[]
+  categorias: Categoria[]
+  filtroInicial?: Filtro
+}) {
   const [busqueda, setBusqueda] = useState("")
   const [categoria, setCategoria] = useState(TODAS)
-  const [filtro, setFiltro] = useState<Filtro>("activos")
+  const [filtro, setFiltro] = useState<Filtro>(filtroInicial)
   const busquedaDiferida = useDeferredValue(busqueda)
 
   const nombreCategoria = useMemo(() => new Map(categorias.map((c) => [c.id, c.nombre])), [categorias])
@@ -60,7 +68,7 @@ export function ListaProductos({ productos, categorias }: { productos: ProductoR
     )
   }, [productos, filtro, categoria, busquedaDiferida])
 
-  const conStockBajo = productos.filter((p) => p.activo && stockBajo(p.stock_actual, p.stock_minimo)).length
+  const conStockBajo = productos.filter((p) => pasaFiltro(p, "stock-bajo")).length
 
   if (productos.length === 0) {
     return (

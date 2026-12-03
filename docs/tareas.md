@@ -2,6 +2,30 @@
 
 Cada tarea terminada, con qué se hizo y cómo se verificó. Lo más reciente arriba.
 
+## Fase 3 · Operación en el panel (03/12/2026)
+
+| Tarea | Qué se hizo | Cómo se verificó |
+| --- | --- | --- |
+| Ventas | Lista con filtros por fecha, quién vendió, tablet y estado (sin filtros, las de hoy). Detalle con líneas, costo y ganancia, y aviso si la hora de la tablet era dudosa | Recorrido: 3 ventas de la tablet, 1 080,00 CUP |
+| Anular venta | Pide el motivo, muestra qué vuelve al stock y el importe que deja de contar, y pide confirmar. La tablet la muestra como anulada con el motivo al sincronizar | Recorrido: T1-0002 anulada (330,00 CUP); la tablet la marcó «Anulada» |
+| Salidas | Lista con filtros por fecha, persona, motivo y estado; valor al costo. El admin también registra salidas y anula las hechas por error | Recorrido: salida del panel registrada y anulada |
+| Resumen del día | Vendido, ventas, anuladas y salidas de cualquier día; tabla por persona con enlace a sus ventas; aviso si una tablet puede tener ventas sin subir; nota del día | Recorrido: 750,00 CUP, 2 ventas, 1 anulada, nota guardada |
+| Conteos | Conteo de toda la tienda o de una categoría, a ciegas (sin ver el stock del sistema), guardado al pasar de un producto a otro. Revisión de diferencias con su valor al costo; confirmar o cancelar | Recorrido: 18 u en el sistema, 17 contadas → ajuste de −1 u (−100,00 CUP) |
+| Ajuste suelto | Botón «Ajustar stock» en la ficha del producto: cantidad real y motivo | Recorrido: galletas de 0 a 10 u |
+| Dependientes | Alta (nombre, usuario corto y contraseña, que se muestra una vez para dársela), cambio de nombre y de contraseña, activar y desactivar. Último acceso en una tablet y ventas del mes | Recorrido; al desactivar a la dependienta, la tablet cerró su sesión al sincronizar |
+| Configuración | Nombre de la tienda, billetes rápidos, límite semanal de salidas y días para «sin movimiento». Tablets con su última sincronización y «Dar de baja». Cambio de la contraseña del admin pidiendo la actual | Recorrido: la tablet mostró el nombre nuevo; la tablet dada de baja dejó de vender; contraseña cambiada y restaurada |
+| Auditoría | Cada cambio importante en una frase («Anuló la venta T1-0002 (330 CUP)»), con quién y cuándo; filtros por fecha, persona y tipo | 4 pruebas de Vitest; recorrido |
+| Avisos del inicio | Ganancia de hoy, stock negativo, stock bajo, tablets sin sincronizar en 24 horas, salidas por encima del límite semanal y salidas del día, cada uno enlazado a su pantalla | Recorrido |
+| Base de datos | `crear_dependiente`, `renombrar_dependiente`, `cambiar_contrasena_dependiente`, `cambiar_estado_dependiente` y `dar_de_baja_equipo`, solo para el admin | 9 pruebas pgTAP nuevas (55 en total) |
+
+**Día simulado (entregable de la fase).** Tablet: 3 ventas (300 + 330 + 450 CUP) y 1 salida. Panel: se anula la de 330, se registra y anula una salida, se cuenta y se ajusta. Resultado en la base: 750,00 CUP vendidos, igual a la suma de las líneas; stock final 17 u de refresco y 50 lb de arroz, igual a la suma de su kardex.
+
+### Decisiones
+
+- **Ajuste suelto en la ficha del producto** en vez de una pantalla `/admin/ajustes`: se ajusta un producto concreto y ahí ya se ve su stock y su kardex.
+- **Conteo a ciegas:** mientras se cuenta no se muestra el stock del sistema, para no condicionar a quien cuenta. Las diferencias se ven al revisar.
+- **El correo del admin no se cambia todavía desde el panel:** Supabase manda un correo de confirmación y aún no está configurado el proveedor de correo (pendiente desde la fase 0).
+
 ## Fase 2 · Punto de venta en la tablet (03/12/2026)
 
 | Tarea | Qué se hizo | Cómo se verificó |

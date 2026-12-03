@@ -67,3 +67,11 @@ export async function obtenerNombreTienda(): Promise<string> {
   const { data } = await supabase.from("configuracion").select("nombre_tienda").maybeSingle()
   return data?.nombre_tienda ?? "Mi tienda"
 }
+
+/** RF-18 · Resumen de un día concreto. */
+export async function obtenerResumenDia(fecha: string): Promise<ResumenDia> {
+  const supabase = await crearClienteServidor()
+  const { data, error } = await supabase.rpc("resumen_dia", { p_fecha: fecha })
+  if (error) throw new Error(`resumen_dia: ${error.message}`)
+  return esquemaResumenDia.parse(data)
+}

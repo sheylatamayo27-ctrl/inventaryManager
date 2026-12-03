@@ -22,6 +22,7 @@ src/
     auth/                 Sesión: acciones, capa de acceso (dal), esquemas, errores
     panel/                Lectura de datos del panel
     catalogo/             Esquemas, consultas y acciones del catálogo y el abastecimiento
+    operacion/            Consultas y acciones de ventas, salidas, conteos, dependientes, configuración y auditoría
     pos/                  Base local (Dexie), sincronización, credenciales y reglas de la orden
     supabase/             Clientes de Supabase (servidor y proxy) y tipos de la BD
     env.ts                Variables de entorno validadas con Zod
@@ -56,7 +57,7 @@ scripts/crear-admin.ts    Alta del administrador
 | --- | --- |
 | 1 | Catálogo, categorías, fotos, abastecimiento, kardex |
 | 2 | Hecho: app instalable (service worker propio), base local (Dexie), registro de tablets, venta y salida sin conexión y sincronización |
-| 3 | Salidas, anulaciones, conteos, resumen del día, dependientes, configuración |
+| 3 | Hecho: ventas y anulaciones, salidas, resumen del día, conteos y ajustes, dependientes, configuración y tablets, auditoría y avisos del inicio |
 | 4 | Estadísticas (funciones SQL por informe) y gráficos |
 | 5 | Pruebas de extremo a extremo (Playwright), rendimiento y piloto en la tienda |
 

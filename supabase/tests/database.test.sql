@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(46);
+select plan(55);
 
 -- Datos de prueba --------------------------------------------------------------
 
@@ -237,6 +237,38 @@ reset role;
 select pg_temp.como('00000000-0000-4000-8000-00000000000d');
 select throws_ok($$ select public.registrar_equipo('Mi móvil', repeat('y', 32)) $$, '42501', 'NO_AUTORIZADO',
   'Un dependiente no puede registrar tablets');
+reset role;
+
+-- 10. Dependientes y tablets desde el panel (RF-37, RF-42) ----------------------
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000a');
+select is((public.crear_dependiente('  Pedro   Gómez ', 'Pedro', 'clave-pedro') ->> 'usuario'), 'pedro',
+  'El admin crea un dependiente con usuario corto');
+select throws_ok($$ select public.crear_dependiente('Otra María', 'maria', 'clave-123') $$, 'P0001', 'USUARIO_EN_USO',
+  'No se repite un usuario');
+select throws_ok($$ select public.crear_dependiente('Ana', 'ana', '123') $$, 'P0001', 'CONTRASENA_CORTA',
+  'La contraseña del dependiente tiene al menos 6 caracteres');
+select lives_ok($$ select public.cambiar_contrasena_dependiente((select id from public.perfiles where usuario = 'pedro'), 'nueva-clave') $$,
+  'El admin cambia la contraseña de un dependiente');
+select lives_ok($$ select public.cambiar_estado_dependiente((select id from public.perfiles where usuario = 'pedro'), false) $$,
+  'El admin desactiva a un dependiente');
+select throws_ok($$ select public.renombrar_dependiente('00000000-0000-4000-8000-00000000000a', 'Otro nombre') $$,
+  'P0001', 'DEPENDIENTE_NO_EXISTE', 'Estas funciones no tocan la cuenta del admin');
+reset role;
+select results_eq(
+  $$ select p.nombre, p.correo, p.version_contrasena, p.activo, p.desactivado_en is not null,
+            (u.encrypted_password = extensions.crypt('nueva-clave', u.encrypted_password))
+       from public.perfiles p join auth.users u on u.id = p.id where p.usuario = 'pedro' $$,
+  $$ values ('Pedro Gómez'::text, 'pedro@tienda.local'::text, 2, false, true, true) $$,
+  'La nueva contraseña sube la versión y desactivar deja la fecha de baja');
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000a');
+select lives_ok($$ select public.dar_de_baja_equipo((select id from public.equipos where codigo = 'T2')) $$,
+  'El admin da de baja una tablet');
+reset role;
+select pg_temp.como((select cuenta_id::text from public.equipos where codigo = 'T2'));
+select throws_ok($$ select public.cambios_desde(null) $$, '42501', 'EQUIPO_NO_AUTORIZADO',
+  'Una tablet dada de baja ya no sincroniza');
 reset role;
 
 select * from finish();

@@ -27,6 +27,21 @@ const MENSAJES_RPC: Record<string, string> = {
   EQUIPO_NO_AUTORIZADO: "Esta tablet fue dada de baja. Pide al administrador que la registre de nuevo.",
   NOMBRE_EQUIPO_INVALIDO: "El nombre del equipo debe tener de 2 a 60 caracteres.",
   CORREO_EN_USO: "Ese correo ya lo usa otra cuenta.",
+  // Operación del panel
+  VENTA_NO_EXISTE: "Esa venta no existe. Recarga la página.",
+  VENTA_YA_ANULADA: "Esa venta ya estaba anulada.",
+  SALIDA_NO_EXISTE: "Esa salida no existe. Recarga la página.",
+  SALIDA_YA_ANULADA: "Esa salida ya estaba anulada.",
+  CATEGORIA_OBLIGATORIA: "Elige la categoría que vas a contar.",
+  CONTEO_ABIERTO_EXISTE: "Ya hay un conteo abierto. Confírmalo o cancélalo antes de empezar otro.",
+  CONTEO_NO_ABIERTO: "Ese conteo ya no está abierto.",
+  NOMBRE_INVALIDO: "El nombre debe tener de 2 a 80 caracteres.",
+  USUARIO_INVALIDO: "El usuario debe tener de 3 a 30 caracteres: letras sin tildes, números, punto o guion.",
+  USUARIO_RESERVADO: "Ese usuario está reservado para las tablets. Elige otro.",
+  USUARIO_EN_USO: "Ya hay alguien con ese usuario. Elige otro.",
+  CONTRASENA_CORTA: "La contraseña debe tener al menos 6 caracteres.",
+  DEPENDIENTE_NO_EXISTE: "Ese dependiente no existe. Recarga la página.",
+  EQUIPO_NO_EXISTE: "Esa tablet no existe o ya estaba dada de baja.",
 }
 
 const MENSAJES_RESTRICCION: Record<string, string> = {
@@ -36,6 +51,10 @@ const MENSAJES_RESTRICCION: Record<string, string> = {
   productos_enteros_si_por_unidad: "En productos por unidad, el stock mínimo tiene que ser un número entero.",
   productos_paquete_solo_por_unidad: "Las unidades por paquete solo se usan en productos por unidad.",
   productos_categoria_id_fkey: "No se puede borrar la categoría porque tiene productos. Desactívala en su lugar.",
+  configuracion_nombre_tienda_check: "El nombre de la tienda debe tener de 2 a 60 caracteres.",
+  configuracion_billetes_rapidos_check: "Pon entre 1 y 8 billetes rápidos.",
+  notas_dia_nota_check: "La nota debe tener de 1 a 500 caracteres.",
+  conteo_lineas_cantidad_contada_check: "La cantidad contada no puede ser negativa.",
 }
 
 export const MENSAJE_ERROR_GENERICO = "No se pudo guardar. Revisa la conexión a internet e inténtalo de nuevo."

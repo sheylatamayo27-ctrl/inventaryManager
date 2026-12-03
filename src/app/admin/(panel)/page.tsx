@@ -1,10 +1,12 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { CircleSlash, TabletSmartphone } from "lucide-react"
+import { CircleSlash, PackageMinus, TabletSmartphone, TriangleAlert, type LucideIcon } from "lucide-react"
+import Link from "next/link"
 
 import { GraficoSemana } from "@/components/panel/grafico-semana"
 import { obtenerAdmin } from "@/lib/auth/dal"
 import { formatearCUP, formatearFechaLarga, formatearImporte, formatearMomento } from "@/lib/formato"
+import { obtenerAlertas, type Alertas } from "@/lib/operacion/consultas"
 import { obtenerResumenInicio, type ResumenDia } from "@/lib/panel/resumen"
 
 export const metadata: Metadata = { title: "Inicio" }
@@ -21,6 +23,7 @@ export default function PaginaInicio() {
 
 async function Inicio() {
   const [admin, { hoy, semana }] = await Promise.all([obtenerAdmin(), obtenerResumenInicio()])
+  const alertas = await obtenerAlertas(hoy.fecha)
   const primerNombre = admin.nombre.split(" ")[0]
 
   return (
@@ -31,10 +34,12 @@ async function Inicio() {
       </header>
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr]">
-        <TarjetaVendidoHoy resumen={hoy} />
+        <TarjetaVendidoHoy resumen={hoy} ganancia={alertas.ganancia} />
         <TarjetaAnuladas resumen={hoy} />
         <TarjetaTablets resumen={hoy} />
       </div>
+
+      <Avisos alertas={alertas} />
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <section className="tarjeta p-5 sm:p-6" aria-labelledby="titulo-semana">
@@ -54,7 +59,7 @@ async function Inicio() {
 }
 
 /* El bloque principal: lo vendido hoy, en verde y con borde de ticket. */
-function TarjetaVendidoHoy({ resumen }: { resumen: ResumenDia }) {
+function TarjetaVendidoHoy({ resumen, ganancia }: { resumen: ResumenDia; ganancia: number | null }) {
   const promedio = resumen.ventas > 0 ? resumen.importe / resumen.ventas : 0
 
   return (
@@ -69,7 +74,7 @@ function TarjetaVendidoHoy({ resumen }: { resumen: ResumenDia }) {
         {formatearImporte(resumen.importe)}
         <span className="ml-2 font-sans text-lg font-medium text-white/70">CUP</span>
       </p>
-      <dl className="grid grid-cols-2 gap-4 border-t border-dashed border-white/25 pt-4 text-sm">
+      <dl className="grid grid-cols-3 gap-4 border-t border-dashed border-white/25 pt-4 text-sm">
         <div>
           <dt className="text-white/70">Ventas</dt>
           <dd className="font-heading text-xl font-semibold">{resumen.ventas}</dd>
@@ -78,7 +83,90 @@ function TarjetaVendidoHoy({ resumen }: { resumen: ResumenDia }) {
           <dt className="text-white/70">Ticket promedio</dt>
           <dd className="font-heading text-xl font-semibold">{formatearCUP(promedio)}</dd>
         </div>
+        <div>
+          <dt className="text-white/70">Ganancia</dt>
+          <dd className="font-heading text-xl font-semibold">{formatearCUP(ganancia ?? 0)}</dd>
+        </div>
       </dl>
+    </section>
+  )
+}
+
+/** RF-39 · Lo que pide atención hoy. Solo aparece lo que hay; si no hay nada, lo dice. */
+function Avisos({ alertas }: { alertas: Alertas }) {
+  const avisos: { icono: LucideIcon; texto: string; href: string; tono: "aviso" | "error" | "normal" }[] = []
+  if (alertas.stockNegativo > 0) {
+    avisos.push({
+      icono: TriangleAlert,
+      tono: "error",
+      href: "/admin/productos?filtro=stock-bajo",
+      texto: `${alertas.stockNegativo} ${alertas.stockNegativo === 1 ? "producto tiene" : "productos tienen"} stock negativo: se vendió más de lo registrado. Haz un conteo.`,
+    })
+  }
+  if (alertas.stockBajo > 0) {
+    avisos.push({
+      icono: TriangleAlert,
+      tono: "aviso",
+      href: "/admin/productos?filtro=stock-bajo",
+      texto: `${alertas.stockBajo} ${alertas.stockBajo === 1 ? "producto está" : "productos están"} en su stock mínimo o por debajo.`,
+    })
+  }
+  for (const equipo of alertas.equiposSinSincronizar) {
+    avisos.push({
+      icono: TabletSmartphone,
+      tono: "aviso",
+      href: "/admin/configuracion",
+      texto: `${equipo.nombre} (${equipo.codigo}) ${equipo.ultima ? `no sincroniza desde el ${formatearMomento(equipo.ultima)}` : "nunca ha sincronizado"}: puede tener ventas sin subir.`,
+    })
+  }
+  for (const persona of alertas.limiteSalidas) {
+    avisos.push({
+      icono: PackageMinus,
+      tono: "aviso",
+      href: "/admin/salidas",
+      texto: `${persona.nombre} lleva ${formatearCUP(persona.valor)} en salidas esta semana, por encima del límite.`,
+    })
+  }
+  if (alertas.salidasHoy.cantidad > 0) {
+    avisos.push({
+      icono: PackageMinus,
+      tono: "normal",
+      href: "/admin/salidas",
+      texto: `Hoy hubo ${alertas.salidasHoy.cantidad} ${alertas.salidasHoy.cantidad === 1 ? "salida" : "salidas"} por ${formatearCUP(alertas.salidasHoy.valor)} al costo.`,
+    })
+  }
+
+  return (
+    <section className="tarjeta flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="titulo-avisos">
+      <h2 id="titulo-avisos" className="text-lg font-semibold text-tinta">
+        Avisos
+      </h2>
+      {avisos.length === 0 ? (
+        <p className="text-musgo">Todo en orden: sin stock bajo, tablets al día y salidas dentro del límite.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {avisos.map((aviso) => {
+            const Icono = aviso.icono
+            return (
+              <li key={aviso.texto}>
+                <Link
+                  href={aviso.href}
+                  className={
+                    aviso.tono === "error"
+                      ? "flex items-start gap-3 rounded-xl bg-error-fondo px-4 py-3 text-error hover:brightness-[0.98]"
+                      : aviso.tono === "aviso"
+                        ? "flex items-start gap-3 rounded-xl bg-aviso-fondo px-4 py-3 text-aviso hover:brightness-[0.98]"
+                        : "flex items-start gap-3 rounded-xl bg-papel px-4 py-3 text-tinta hover:bg-muted"
+                  }
+                >
+                  <Icono className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  {aviso.texto}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </section>
   )
 }
