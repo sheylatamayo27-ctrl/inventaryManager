@@ -44,3 +44,12 @@ npm run dev          # http://localhost:3000 → redirige a /admin
 ```
 
 Antes de subir cambios: `npm run verificar` (lint, tipos, pruebas y build). GitHub Actions ejecuta lo mismo en cada push.
+
+## Preparar una tablet (una vez por equipo)
+
+1. En la tablet, abre en Chrome la dirección de la app seguida de `/pos`.
+2. Escribe el correo y la contraseña del administrador y un nombre para la tablet (por ejemplo, «Tablet mostrador»). Hace falta internet. La tablet recibe su código (T1, T2…) y descarga el catálogo.
+3. En el menú de Chrome, elige «Instalar app» (o «Añadir a pantalla de inicio»). Desde entonces se abre a pantalla completa desde su icono, también sin internet.
+4. Cada dependiente entra una vez con internet en esa tablet; después puede entrar sin conexión.
+
+Si se borran los datos del navegador, la tablet olvida su registro y las ventas que no se hayan subido. Por eso el POS avisa siempre de cuántas operaciones quedan por subir.

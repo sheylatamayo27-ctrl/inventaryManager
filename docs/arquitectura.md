@@ -9,20 +9,25 @@ src/
   app/
     admin/login/          Inicio de sesión del panel (acción de servidor)
     admin/(panel)/        Panel protegido: layout con barra lateral e inicio
-    pos/                  Punto de venta (se completa en la fase 2)
+    pos/                  Punto de venta: layout con la app y 5 rutas vacías que guarda el service worker
+    manifest.ts           App instalable (start_url y scope en /pos)
     layout.tsx            Fuentes locales, metadatos, idioma
     globals.css           Tokens de diseño (ver diseno.md)
   components/
     marca/                Sello y marca del sistema
     panel/                Navegación, menú móvil, usuario, gráfico de la semana
+    pos/                  Pantallas del punto de venta (registro, entrar, inicio, venta, cobrar, ventas, salida)
     ui/                   Componentes base de shadcn/ui
   lib/
     auth/                 Sesión: acciones, capa de acceso (dal), esquemas, errores
     panel/                Lectura de datos del panel
+    catalogo/             Esquemas, consultas y acciones del catálogo y el abastecimiento
+    pos/                  Base local (Dexie), sincronización, credenciales y reglas de la orden
     supabase/             Clientes de Supabase (servidor y proxy) y tipos de la BD
     env.ts                Variables de entorno validadas con Zod
     formato.ts            Dinero en CUP y fechas en hora de Cuba
   proxy.ts                Renueva la sesión y protege /admin (antes «middleware»)
+public/sw.js              Service worker del POS
 supabase/
   migrations/             Esquema completo, versionado
   tests/                  Pruebas pgTAP
@@ -41,14 +46,18 @@ scripts/crear-admin.ts    Alta del administrador
 
 **Errores para personas.** Los errores de Supabase se traducen a mensajes que dicen qué pasó y qué hacer (`lib/auth/errores.ts`). Las funciones SQL devuelven códigos en mayúsculas (`TOTAL_NO_CUADRA`, `CANTIDAD_DEBE_SER_ENTERA`…) que el frontend traducirá de la misma forma.
 
+**El POS, una sola app sin servidor.** Todo lo del POS se dibuja en el navegador a partir de la base local de la tablet (Dexie). La app vive en el layout de `/pos`, así que cambiar de pantalla no la vuelve a montar ni pide nada al servidor (se navega con `history.pushState`). Las cinco rutas existen solo para que el service worker las guarde y para que se puedan abrir directamente, también sin internet.
+
+**Dos identidades en la tablet.** La tablet tiene su propia cuenta técnica (rol `equipo`), con la que sube y baja datos. Quien vende se identifica ante la tablet con su usuario y contraseña; cada venta lleva su `vendedor_id`. Así las ventas sin conexión se suben aunque esa persona ya haya cerrado sesión.
+
 ## Qué falta, por fase
 
 | Fase | Qué se añade aquí |
 | --- | --- |
 | 1 | Catálogo, categorías, fotos, abastecimiento, kardex |
-| 2 | App instalable (Serwist), base local (Dexie), registro de tablets, venta sin conexión y sincronización |
+| 2 | Hecho: app instalable (service worker propio), base local (Dexie), registro de tablets, venta y salida sin conexión y sincronización |
 | 3 | Salidas, anulaciones, conteos, resumen del día, dependientes, configuración |
 | 4 | Estadísticas (funciones SQL por informe) y gráficos |
 | 5 | Pruebas de extremo a extremo (Playwright), rendimiento y piloto en la tienda |
 
-Las librerías de cada fase (Dexie, Serwist, TanStack Query, React Hook Form) se instalan en su fase, cuando hay código que las usa.
+Las librerías de cada fase se instalan en su fase, cuando hay código que las usa. Fase 2: Dexie, dexie-react-hooks y bcryptjs.

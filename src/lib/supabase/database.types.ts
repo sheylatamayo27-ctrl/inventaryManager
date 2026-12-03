@@ -359,6 +359,7 @@ export type Database = {
         Args: { p_cantidad_real: number; p_motivo: string; p_producto_id: string }
         Returns: Json
       }
+      registrar_equipo: { Args: { p_contrasena: string; p_nombre: string }; Returns: Json }
       registrar_salida: { Args: { p_salida: Json }; Returns: Json }
       registrar_venta: { Args: { p_venta: Json }; Returns: Json }
       resumen_dia: { Args: { p_fecha?: string }; Returns: Json }

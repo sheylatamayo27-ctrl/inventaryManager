@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(41);
+select plan(46);
 
 -- Datos de prueba --------------------------------------------------------------
 
@@ -211,6 +211,32 @@ select results_eq(
 select pg_temp.como('00000000-0000-4000-8000-00000000000d');
 select throws_ok($$ insert into public.categorias (nombre) values ('Dulces') $$,
   '42501', null, 'Un dependiente no puede crear categorías');
+reset role;
+
+-- 9. Registro de tablets (F1) --------------------------------------------------
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000a');
+select is((public.registrar_equipo('  Tablet   caja ', repeat('x', 32)) ->> 'codigo'), 'T2',
+  'El admin registra una tablet y recibe el siguiente código');
+select throws_ok($$ select public.registrar_equipo('Otra', 'corta') $$, 'P0001', 'CONTRASENA_EQUIPO_DEBIL',
+  'La cuenta técnica exige una contraseña larga');
+reset role;
+select results_eq(
+  $$ select e.nombre, p.rol::text, p.correo, (u.encrypted_password = extensions.crypt(repeat('x', 32), u.encrypted_password))
+       from public.equipos e
+       join public.perfiles p on p.id = e.cuenta_id
+       join auth.users u on u.id = e.cuenta_id
+      where e.codigo = 'T2' $$,
+  $$ values ('Tablet caja'::text, 'equipo'::text, 'equipo-t2@tienda.local'::text, true) $$,
+  'La tablet queda con su cuenta técnica, su perfil y su contraseña');
+
+select pg_temp.como((select cuenta_id::text from public.equipos where codigo = 'T2'));
+select is((public.cambios_desde(null) -> 'equipo' ->> 'codigo'), 'T2', 'La tablet nueva ya puede sincronizar');
+reset role;
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000d');
+select throws_ok($$ select public.registrar_equipo('Mi móvil', repeat('y', 32)) $$, '42501', 'NO_AUTORIZADO',
+  'Un dependiente no puede registrar tablets');
 reset role;
 
 select * from finish();

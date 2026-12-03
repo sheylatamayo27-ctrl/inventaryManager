@@ -25,7 +25,17 @@ const nextConfig: NextConfig = {
     return [{ source: "/", destination: "/admin", permanent: false }]
   },
   async headers() {
-    return [{ source: "/:path*", headers: cabecerasDeSeguridad }]
+    return [
+      { source: "/:path*", headers: cabecerasDeSeguridad },
+      // El service worker siempre se revisa: así la tablet recibe cada versión nueva.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ]
   },
 }
 

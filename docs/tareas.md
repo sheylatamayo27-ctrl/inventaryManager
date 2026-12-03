@@ -2,6 +2,31 @@
 
 Cada tarea terminada, con qué se hizo y cómo se verificó. Lo más reciente arriba.
 
+## Fase 2 · Punto de venta en la tablet (03/12/2026)
+
+| Tarea | Qué se hizo | Cómo se verificó |
+| --- | --- | --- |
+| Registro de la tablet (F1) | En una tablet nueva, `/pos` pide el correo y la contraseña del admin y un nombre para el equipo. La función `registrar_equipo` crea la cuenta técnica (rol `equipo`, contraseña aleatoria de 40 caracteres generada en la tablet) y le da el código siguiente (T1, T2…). El admin queda dentro del POS | 5 pruebas pgTAP nuevas (46 en total); recorrido con clics |
+| Entrar a vender | «Usuario o correo» y contraseña. Con internet se comprueba en el servidor y se guarda una huella bcrypt; sin internet se compara con la huella. 5 fallos bloquean 5 minutos, con y sin conexión | Recorrido: contraseña mala, entrada con internet, salida y entrada sin internet |
+| Inicio del mostrador | Saludo, lo vendido hoy y tres botones grandes: Nueva venta, Ventas de hoy y Registrar salida. Arriba, la conexión y «Cambiar de usuario» | Capturas en horizontal |
+| Nueva venta | Buscador, categorías y productos a la izquierda; orden con total siempre visible a la derecha (barra fija abajo en vertical). Por unidad, un toque suma 1; por libra, teclado para el peso con el subtotal. Sin stock, en gris con conexión; aviso «Quedan n» en la línea | Recorrido: 2 refrescos + 2,35 lb de arroz = 582,00 CUP, igual que la base |
+| Cobrar | Resumen, total grande, recibido opcional con billetes rápidos y vuelto. Al confirmar: «Venta T1-0001 guardada» y la pantalla queda vacía para la siguiente | Recorrido: 1000 CUP recibidos, vuelto 418,00 CUP |
+| Ventas de hoy | Total del día y lista con hora, número, total y estado (guardada en la tablet, sincronizada, con error, anulada); detalle al tocar una | Recorrido con y sin conexión |
+| Registrar salida | Producto, cantidad con teclado, motivo con botones grandes y nota (obligatoria con «Otro») | Recorrido sin conexión |
+| Base local | Dexie (IndexedDB): productos, categorías, usuarios, ventas, salidas, cola y metadatos. La venta y su operación de subida se guardan en la misma transacción | Recarga de la página sin internet: todo sigue ahí |
+| Sincronización | Cola en orden con reintentos (5 s, 15 s, 1 min, 5 min); los rechazos por regla quedan «Con error» y nunca se borran. Descarga de cambios tras cada subida y cada minuto. Stock en pantalla = stock oficial − lo vendido aquí que el servidor aún no descontó. Aviso si el reloj de la tablet difiere más de 10 minutos | Venta y salida sin conexión → vuelve internet → 2 ventas y 1 salida en la base, sin duplicados, stock 46,15 lb y 21 u, kardex cuadrado |
+| Casos difíciles | Dependiente desactivado con una venta sin subir: la venta queda «Con error» y su sesión se cierra. Tablet dada de baja: deja de vender y lo dice | Recorrido con la base modificada a mano |
+| App instalable | Manifiesto (`start_url` y `scope` en `/pos`), iconos, y un service worker propio que guarda las 5 pantallas del POS, sus archivos y las fotos | La página recargada sin internet abre desde el service worker |
+| Pruebas de lógica | 47 pruebas de Vitest (total y redondeos de la orden, cantidades, vuelto, huellas y bloqueo, clasificación de errores al subir) | `npm run test` |
+
+Los datos de prueba (con el prefijo «PRUEBA»), las tablets de prueba y la dependienta de prueba se borran al terminar.
+
+### Decisiones que cambian el plan
+
+- **Service worker propio en vez de Serwist.** La integración de Serwist con Turbopack no funciona con Cache Components. El POS es una sola app en el layout de `/pos`, así que basta con guardar 5 pantallas y sus archivos; `public/sw.js` lo hace en unas 130 líneas, sin dependencias.
+- **Sin clave secreta de Supabase.** La cuenta técnica de la tablet la crea una función SQL que solo puede llamar el admin, en vez de una acción de servidor con la clave de servicio. Así esa clave no tiene que estar en ningún servidor.
+- **Numeración continua por tablet** (T1-0001, T1-0002…), sin reiniciar cada día: cada número identifica una sola venta.
+
 ## Fase 1 · Catálogo y abastecimiento (03/12/2026)
 
 | Tarea | Qué se hizo | Cómo se verificó |

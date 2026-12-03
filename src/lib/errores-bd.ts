@@ -17,6 +17,16 @@ const MENSAJES_RPC: Record<string, string> = {
   ABASTECIMIENTO_SIN_LINEAS: "Añade al menos un producto.",
   MODO_INVALIDO: "Elige si la línea va en unidades o en paquetes.",
   MOTIVO_OBLIGATORIO: "Escribe un motivo de 3 a 300 caracteres.",
+  // Punto de venta
+  TOTAL_NO_CUADRA: "El total no coincide con la suma de los productos. Vuelve a hacer la venta.",
+  VENTA_SIN_LINEAS: "La venta no tiene productos.",
+  DATOS_INCOMPLETOS: "Faltan datos de la operación. Vuelve a hacerla.",
+  OPERADOR_INVALIDO: "El usuario no existe o estaba desactivado en ese momento.",
+  NOTA_OBLIGATORIA: "Con el motivo «Otro» hay que escribir una nota.",
+  VENTA_DE_OTRO_EQUIPO: "Esa venta la registró otra tablet.",
+  EQUIPO_NO_AUTORIZADO: "Esta tablet fue dada de baja. Pide al administrador que la registre de nuevo.",
+  NOMBRE_EQUIPO_INVALIDO: "El nombre del equipo debe tener de 2 a 60 caracteres.",
+  CORREO_EN_USO: "Ese correo ya lo usa otra cuenta.",
 }
 
 const MENSAJES_RESTRICCION: Record<string, string> = {
