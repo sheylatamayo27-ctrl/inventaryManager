@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(55);
+select plan(63);
 
 -- Datos de prueba --------------------------------------------------------------
 
@@ -269,6 +269,60 @@ reset role;
 select pg_temp.como((select cuenta_id::text from public.equipos where codigo = 'T2'));
 select throws_ok($$ select public.cambios_desde(null) $$, '42501', 'EQUIPO_NO_AUTORIZADO',
   'Una tablet dada de baja ya no sincroniza');
+reset role;
+
+-- 11. Estadísticas básicas ------------------------------------------------------
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000a');
+insert into public.categorias (id, nombre, orden) values ('00000000-0000-4000-8000-0000000000c9', 'Estadística', 9);
+select public.crear_producto('{"nombre": "Refresco estadística", "categoria_id": "00000000-0000-4000-8000-0000000000c9",
+  "unidad_venta": "unidad", "precio_venta": 150, "stock_inicial": 100, "costo_inicial": 100}');
+reset role;
+-- Antes de esta sección no queda ninguna venta completada (la única se anuló en la 5).
+create temp table _est as
+  select id, (now() at time zone 'America/Havana')::date as hoy from public.productos where nombre = 'Refresco estadística';
+grant select on _est to authenticated;
+
+-- Hoy: una venta de 2 (300 CUP) y otra de 1 (150) que se anula. Ayer: una de 3 (450).
+select pg_temp.como('00000000-0000-4000-8000-0000000000e1');
+select public.registrar_venta(jsonb_build_object('id', '00000000-0000-4000-8000-0000000000b1', 'numero', 'T1-0101',
+  'vendedor_id', '00000000-0000-4000-8000-00000000000d', 'ocurrido_en', now(), 'total', 300,
+  'lineas', jsonb_build_array(jsonb_build_object('producto_id', (select id from _est), 'cantidad', 2, 'precio_unitario', 150))));
+select public.registrar_venta(jsonb_build_object('id', '00000000-0000-4000-8000-0000000000b2', 'numero', 'T1-0102',
+  'vendedor_id', '00000000-0000-4000-8000-00000000000d', 'ocurrido_en', now(), 'total', 150,
+  'lineas', jsonb_build_array(jsonb_build_object('producto_id', (select id from _est), 'cantidad', 1, 'precio_unitario', 150))));
+select public.registrar_venta(jsonb_build_object('id', '00000000-0000-4000-8000-0000000000b3', 'numero', 'T1-0103',
+  'vendedor_id', '00000000-0000-4000-8000-00000000000d', 'ocurrido_en', now() - interval '1 day', 'total', 450,
+  'lineas', jsonb_build_array(jsonb_build_object('producto_id', (select id from _est), 'cantidad', 3, 'precio_unitario', 150))));
+reset role;
+
+select pg_temp.como('00000000-0000-4000-8000-00000000000a');
+select public.anular_venta('00000000-0000-4000-8000-0000000000b2', 'Prueba de estadísticas');
+select results_eq(
+  $$ select (e -> 'indicadores' -> 'actual' ->> 'facturacion')::numeric, (e -> 'indicadores' -> 'actual' ->> 'ganancia')::numeric,
+            (e -> 'indicadores' -> 'actual' ->> 'ventas')::int
+       from (select public.estadisticas((select hoy from _est), (select hoy from _est)) as e) x $$,
+  $$ values (300::numeric, 100::numeric, 1) $$,
+  'Facturación, ganancia y ventas de hoy, sin contar la anulada');
+select is((public.estadisticas((select hoy from _est), (select hoy from _est)) -> 'indicadores' -> 'anterior' ->> 'facturacion')::numeric,
+  450::numeric, 'El periodo anterior de la misma duración es ayer');
+select is((public.estadisticas((select hoy - 6 from _est), (select hoy from _est)) -> 'indicadores' -> 'actual' ->> 'facturacion')::numeric,
+  750::numeric, 'Los últimos 7 días suman hoy y ayer');
+select is(jsonb_array_length(public.estadisticas((select hoy - 6 from _est), (select hoy from _est)) -> 'serie'), 7,
+  'Siete días se agrupan en siete puntos');
+select results_eq(
+  $$ select public.estadisticas((select hoy - 59 from _est), (select hoy from _est)) ->> 'agrupacion',
+            public.estadisticas((select hoy - 364 from _est), (select hoy from _est)) ->> 'agrupacion' $$,
+  $$ values ('semana'::text, 'mes'::text) $$,
+  'Por semana hasta 6 meses y por mes a partir de ahí');
+select is((public.estadisticas((select hoy - 6 from _est), (select hoy from _est)) -> 'productos' -> 0 ->> 'cantidad')::numeric,
+  5::numeric, 'Productos más vendidos: 2 de hoy y 3 de ayer');
+select throws_ok($$ select public.estadisticas(current_date, current_date - 1) $$, 'P0001', 'RANGO_INVALIDO',
+  'La fecha final no puede ser anterior a la inicial');
+reset role;
+select pg_temp.como('00000000-0000-4000-8000-00000000000d');
+select throws_ok($$ select public.estadisticas(current_date, current_date) $$, '42501', 'NO_AUTORIZADO',
+  'Un dependiente no ve estadísticas');
 reset role;
 
 select * from finish();

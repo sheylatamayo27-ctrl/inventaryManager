@@ -17,6 +17,8 @@ Proyecto Supabase `inventory-manager` (us-east-1, Postgres 17, plan Free). 17 ta
 | `20261203000300_fotos_lectura_admin.sql` | Corrección: el admin puede ver las fotos por la API, necesario para borrarlas y reemplazarlas |
 | `20261203000400_registro_equipos.sql` | `private.crear_cuenta` (cuenta de Auth ya confirmada, con su identidad) y RPC `registrar_equipo`, solo para el admin |
 | `20261203000500_usuarios_y_equipos.sql` | Alta, nombre, contraseña y estado de los dependientes, y baja de tablets (revoca sus sesiones) |
+| `20261204000100_estadisticas.sql` | Primera versión de las estadísticas (informes completos), sustituida por la siguiente |
+| `20261204000200_estadisticas_basicas.sql` | `estadisticas(desde, hasta)`: facturación, ganancia y ventas del periodo y del anterior, serie por día, semana o mes, y totales por producto. Solo admin |
 
 Las de la tabla de arriba con «…» empiezan por `20261202000`.
 
@@ -55,12 +57,12 @@ Toda cuenta de Auth necesita `app_metadata.rol` (y `usuario`): el disparador `cr
 
 ## Asesores de Supabase
 
-- **Seguridad:** 0 errores. 19 avisos `authenticated_security_definer_function_executable`, uno por cada RPC (incluidas las de catálogo, tablets y dependientes). Son intencionales: las RPC necesitan permisos elevados para escribir lo que el usuario no puede escribir directamente, y cada una comprueba el rol antes de hacer nada (las pruebas 6, 7, 19 y 37 lo confirman). Un aviso más pide activar la protección contra contraseñas filtradas, que en Supabase solo existe en el plan Pro.
+- **Seguridad:** 0 errores. 20 avisos `authenticated_security_definer_function_executable`, uno por cada RPC (incluidas las de catálogo, tablets, dependientes y estadísticas). Son intencionales: las RPC necesitan permisos elevados para escribir lo que el usuario no puede escribir directamente, y cada una comprueba el rol antes de hacer nada (las pruebas 6, 7, 19 y 37 lo confirman). Un aviso más pide activar la protección contra contraseñas filtradas, que en Supabase solo existe en el plan Pro.
 - **Rendimiento:** 0 errores ni avisos. Los índices aparecen como «sin uso» (INFO) porque la base aún no tiene datos.
 
 ## Pruebas (pgTAP)
 
-`supabase/tests/database.test.sql` tiene 55 pruebas: RLS en todas las tablas, accesos prohibidos por rol, abastecimiento en paquetes y libras, venta con centavos, idempotencia, rechazo de decimales y de totales que no cuadran, que los costos nunca lleguen a la tablet, anulaciones, conteo físico, coherencia stock-kardex, inmutabilidad del kardex, alta de productos con stock inicial escrituras directas del admin desde el panel (categorías y productos) registro y baja de tablets y gestión de dependientes.
+`supabase/tests/database.test.sql` tiene 63 pruebas: RLS en todas las tablas, accesos prohibidos por rol, abastecimiento en paquetes y libras, venta con centavos, idempotencia, rechazo de decimales y de totales que no cuadran, que los costos nunca lleguen a la tablet, anulaciones, conteo físico, coherencia stock-kardex, inmutabilidad del kardex, alta de productos con stock inicial, escrituras directas del admin desde el panel (categorías y productos), registro y baja de tablets, gestión de dependientes y estadísticas (importes, periodo anterior, agrupación y permisos).
 
 Todo corre dentro de una transacción que se deshace al final: no deja datos.
 

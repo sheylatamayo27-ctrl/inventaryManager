@@ -58,7 +58,7 @@ scripts/crear-admin.ts    Alta del administrador
 | 1 | Catálogo, categorías, fotos, abastecimiento, kardex |
 | 2 | Hecho: app instalable (service worker propio), base local (Dexie), registro de tablets, venta y salida sin conexión y sincronización |
 | 3 | Hecho: ventas y anulaciones, salidas, resumen del día, conteos y ajustes, dependientes, configuración y tablets, auditoría y avisos del inicio |
-| 4 | Estadísticas (funciones SQL por informe) y gráficos |
+| 4 | Hecho: estadísticas básicas (facturación, ganancia, productos que más generan y se venden) con gráficos animados y descarga en CSV |
 | 5 | Pruebas de extremo a extremo (Playwright), rendimiento y piloto en la tienda |
 
 Las librerías de cada fase se instalan en su fase, cuando hay código que las usa. Fase 2: Dexie, dexie-react-hooks y bcryptjs.

@@ -350,6 +350,7 @@ export type Database = {
       crear_dependiente: { Args: { p_contrasena: string; p_nombre: string; p_usuario: string }; Returns: Json }
       crear_producto: { Args: { p_producto: Json }; Returns: Json }
       dar_de_baja_equipo: { Args: { p_id: string }; Returns: undefined }
+      estadisticas: { Args: { p_desde: string; p_hasta: string }; Returns: Json }
       crear_conteo: {
         Args: { p_alcance: Database["public"]["Enums"]["alcance_conteo"]; p_categoria_id?: string }
         Returns: string

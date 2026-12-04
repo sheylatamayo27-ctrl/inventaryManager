@@ -47,7 +47,7 @@ export const GRUPOS_DEL_PANEL: GrupoSecciones[] = [
   {
     titulo: "Tienda",
     secciones: [
-      { etiqueta: "Estadísticas", icono: ChartColumn, fase: 4 },
+      { etiqueta: "Estadísticas", icono: ChartColumn, ruta: "/admin/estadisticas" },
       { etiqueta: "Dependientes", icono: Users, ruta: "/admin/dependientes" },
       { etiqueta: "Auditoría", icono: History, ruta: "/admin/auditoria" },
       { etiqueta: "Configuración", icono: Settings, ruta: "/admin/configuracion" },

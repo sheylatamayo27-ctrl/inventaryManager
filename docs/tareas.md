@@ -2,6 +2,25 @@
 
 Cada tarea terminada, con qué se hizo y cómo se verificó. Lo más reciente arriba.
 
+## Fase 4 · Estadísticas (04/12/2026)
+
+| Tarea | Qué se hizo | Cómo se verificó |
+| --- | --- | --- |
+| Periodo | Selector con hoy, ayer, últimos 7 y 30 días, este mes, mes anterior, 3, 6 y 12 meses, este año y fechas a elegir. Cada periodo se compara con el anterior de la misma duración | Recorrido: 7 días, 12 meses y noviembre completo |
+| Indicadores | Facturación (destacada), ganancia con su margen y número de ventas con el ticket promedio, cada uno con su variación frente al periodo anterior | Recorrido con datos de 120 días: 189 030,00 CUP, +5,1 % |
+| Facturación en el tiempo | Gráfico de líneas de facturación y ganancia por día (hasta 31 días), por semana (hasta 186) o por mes. Al pasar el dedo o el ratón muestra el valor de ese punto; también con las flechas del teclado. «Ver como tabla» | Recorrido: el cuadro emergente mostró «22 nov · 7 572,60 CUP · 2 119,80 CUP» |
+| Productos que más generan | Ranking ordenado por facturación o por ganancia (con su margen), 10 primeros y «Ver los N productos» en tabla | Recorrido |
+| Productos que más se venden | Ranking por cantidad, con los productos por unidad y por libra en pestañas separadas (no se pueden sumar juntos) | Recorrido: Pollo 646,29 lb y Arroz 627,88 lb |
+| Animaciones | Al cambiar de periodo los números cuentan hasta el valor nuevo, las líneas se deforman hacia la forma nueva y las barras crecen, encogen y cambian de puesto deslizándose (700 ms). Sin animación si el sistema pide reducir el movimiento | Medido en el navegador: la primera barra pasó por 149, 166 y 183 px; la línea tuvo 3 formas distintas en 6 muestras |
+| Descargar ventas | CSV con cada línea vendida del periodo (fecha, venta, quién vendió, producto, cantidad, precio, subtotal, costo y ganancia), legible en Excel | Recorrido: 596 líneas en noviembre |
+| Base de datos | Una sola función `estadisticas(desde, hasta)`, solo para el admin: indicadores del periodo y del anterior, serie agrupada y totales por producto. Solo ventas no anuladas, en hora de La Habana | 8 pruebas pgTAP nuevas (63 en total); Vitest de rangos, variación, margen, CSV y animación |
+
+### Decisiones
+
+- **Solo estadísticas básicas**, a petición: cuánto se factura y se gana, y qué productos generan y se venden más. Se quitaron el mapa de horas con más clientes, las ventas por persona, mermas, clasificación ABC y la sección de inventario.
+- **Una sola consulta por periodo:** la página carga los 30 últimos días en el servidor y cada cambio de periodo pide todo de una vez, para que todo anime a la vez.
+- **Gráficos propios en SVG**, sin librería: así se controla la animación entre un periodo y otro y no se añade peso a la página.
+
 ## Fase 3 · Operación en el panel (03/12/2026)
 
 | Tarea | Qué se hizo | Cómo se verificó |
