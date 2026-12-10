@@ -22,7 +22,13 @@ const nextConfig: NextConfig = {
   },
   // La raíz lleva al panel; la tablet abre /pos desde su icono.
   async redirects() {
-    return [{ source: "/", destination: "/admin", permanent: false }]
+    return [
+      { source: "/", destination: "/admin", permanent: false },
+      // Abastecimiento pasó a ser un modal en Productos; las entradas se ven en Auditoría.
+      { source: "/admin/abastecimientos/nuevo", destination: "/admin/productos?abastecer=1", permanent: false },
+      { source: "/admin/abastecimientos/:id", destination: "/admin/entradas/:id", permanent: false },
+      { source: "/admin/abastecimientos", destination: "/admin/auditoria?tabla=abastecimientos", permanent: false },
+    ]
   },
   async headers() {
     return [

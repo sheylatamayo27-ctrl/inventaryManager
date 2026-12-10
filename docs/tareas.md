@@ -2,6 +2,20 @@
 
 Cada tarea terminada, con qué se hizo y cómo se verificó. Lo más reciente arriba.
 
+## Abastecer desde Productos (10/12/2026)
+
+| Tarea | Qué se hizo | Cómo se verificó |
+| --- | --- | --- |
+| Botón «Abastecer» en Productos | Junto a «Nuevo producto», abre un modal grande (pantalla completa en el móvil) con la entrada de mercancía: fecha, proveedor, nota y los productos que llegaron, con el costo promedio nuevo y el subtotal de cada uno. Al guardar, el modal se cierra, la lista muestra ya el stock nuevo y un aviso «Entrada registrada» enlaza a su detalle. Si se cierra con algo escrito (Esc, la X, «Cancelar» o un clic fuera) pregunta antes de descartarlo | Recorrido con Chrome sin ventana y productos de ejemplo: 10,5 lb a 300 CUP sobre 40,5 lb a 280 dan 284,12 CUP y 3 150,00 CUP de subtotal; 2,5 unidades se rechazan («Debe ser un número entero»); Esc y el clic fuera piden confirmar y «Seguir editando» conserva las líneas; al descartar y reabrir está vacío; en el móvil ocupa 390 × 844 sin desborde y el botón de guardar queda a la vista. Sin errores en la consola |
+| Sin pantalla de Abastecimiento | La lista de entradas sale del menú: cada entrada ya aparece en Auditoría («Registró una entrada de mercancía»), filtrable por fecha y por «Qué: Abastecimiento», y ahora esa línea enlaza a su detalle. El detalle de cada entrada sigue en `/admin/entradas/[id]` (productos, cantidades, costos y costo promedio); también se llega desde el kardex del producto y desde el aviso al abastecer | Prueba de Vitest nueva: la línea de Auditoría de una entrada enlaza a `/admin/entradas/<id>`. `build`: solo queda `/admin/entradas/[id]`. Las direcciones antiguas redirigen: `/admin/abastecimientos` → Auditoría filtrada por Abastecimiento, `/admin/abastecimientos/<id>` → `/admin/entradas/<id>` y `/admin/abastecimientos/nuevo` → Productos con el modal abierto (`?abastecer=1`) |
+
+### Decisiones
+
+- **Sin cambios en la base de datos:** el modal usa la misma función `registrar_abastecimiento`, con las mismas reglas y pruebas; la auditoría de las entradas ya existía (disparador `abastecimientos_auditoria`).
+- **Al guardar se queda en Productos** (a petición del dueño); la acción refresca la página para que el stock nuevo se vea al momento.
+- **Una sola pantalla para ver qué pasó: Auditoría.** Se probó una pantalla «Historial» con la lista de entradas, pero repetía lo que ya muestra Auditoría y el dueño pidió quitarla. Se pierden el filtro por proveedor y el total gastado por periodo; si hacen falta, encajan en Estadísticas como «Compras».
+- **No se probó guardar una entrada real en el navegador:** hace falta la sesión del admin. La función de la base no cambió y sus pruebas pgTAP siguen pasando.
+
 ## Ajustes de Productos (10/12/2026)
 
 | Tarea | Qué se hizo | Cómo se verificó |

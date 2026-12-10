@@ -239,7 +239,7 @@ async function Ficha({ params, searchParams }: PageProps<"/admin/productos/[id]"
 function enlaceReferencia(tipo: string, id: string | null): string | null {
   if (!id) return null
   if (tipo === "venta") return `/admin/ventas/${id}`
-  if (tipo === "abastecimiento") return `/admin/abastecimientos/${id}`
+  if (tipo === "abastecimiento") return `/admin/entradas/${id}`
   if (tipo === "conteo") return `/admin/conteos/${id}`
   if (tipo === "salida") return "/admin/salidas"
   return null

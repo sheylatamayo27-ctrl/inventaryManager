@@ -4,7 +4,8 @@
  */
 type Fila = Record<string, unknown> | null
 
-export type EntradaLegible = { accion: string; detalle?: string }
+/** `enlace`: pantalla con el detalle de lo que se registró, si la hay. */
+export type EntradaLegible = { accion: string; detalle?: string; enlace?: string }
 
 const ETIQUETA_TABLA: Record<string, string> = {
   productos: "Productos",
@@ -60,7 +61,7 @@ export function cambios(antes: Fila, despues: Fila): string[] {
 }
 
 export function describirAuditoria(
-  entrada: { tabla: string; accion: string; antes: unknown; despues: unknown },
+  entrada: { tabla: string; accion: string; antes: unknown; despues: unknown; registro_id?: string | null },
   nombreProducto: (id: string) => string,
 ): EntradaLegible {
   const antes = entrada.antes as Fila
@@ -102,7 +103,11 @@ export function describirAuditoria(
       }
       return { accion: "Cambió una salida", detalle: lista.join(" · ") }
     case "abastecimientos":
-      return { accion: `Registró una entrada de mercancía (${texto(despues?.total)} CUP)`, detalle: despues?.proveedor ? `Proveedor: ${texto(despues.proveedor)}` : undefined }
+      return {
+        accion: `Registró una entrada de mercancía (${texto(despues?.total)} CUP)`,
+        detalle: despues?.proveedor ? `Proveedor: ${texto(despues.proveedor)}` : undefined,
+        enlace: entrada.registro_id ? `/admin/entradas/${entrada.registro_id}` : undefined,
+      }
     case "conteos":
       return { accion: despues?.estado === "confirmado" ? "Confirmó un conteo" : despues?.estado === "cancelado" ? "Canceló un conteo" : "Cambió un conteo" }
     case "movimientos": {

@@ -43,6 +43,7 @@ Una sola animación orquestada: las barras del gráfico crecen desde la base al 
 - Los errores dicen qué pasó y qué hacer; un estado vacío dice qué va a aparecer ahí.
 - El panel funciona desde 360 px de ancho: la barra lateral pasa a un menú deslizante.
 - **Fotos de producto:** siempre cuadradas y encuadradas por quien las sube, así que se muestran enteras en cualquier marco cuadrado. Si el marco no es cuadrado (tarjeta 4:3 del POS) se usa `object-contain` sobre blanco, nunca un recorte. Sin foto, la inicial del nombre sobre `brote`.
+- **Modales para tareas cortas del día a día** (abastecer, ajustar stock): se abren sobre la pantalla donde se está y, al terminar, se vuelve a ella con un aviso. En el móvil ocupan toda la pantalla con el botón principal siempre a la vista. Si se cierran con algo escrito, preguntan antes de descartarlo.
 - **Productos en lista o cuadrícula:** la lista (tabla en escritorio, filas en móvil) sirve para comparar precios, costos y márgenes; la cuadrícula, para reconocer los productos por su foto. El selector está junto al número de resultados y la elección se recuerda en el navegador.
 
 ## Gráficos

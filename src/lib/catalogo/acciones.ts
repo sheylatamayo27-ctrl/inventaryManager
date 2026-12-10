@@ -169,7 +169,10 @@ export async function crearProducto(formulario: FormData): Promise<Resultado> {
   }
 
   const id = (data as { id?: string } | null)?.id
-  return id ? { ok: true, id } : fallo(MENSAJE_ERROR_GENERICO)
+  if (!id) return fallo(MENSAJE_ERROR_GENERICO)
+  // El modal se abre en Productos: así la lista muestra ya el stock nuevo.
+  refresh()
+  return { ok: true, id }
 }
 
 /** RF-21 · Edición de producto. El stock no se edita aquí: cambia con movimientos. */

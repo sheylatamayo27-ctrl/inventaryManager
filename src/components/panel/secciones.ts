@@ -9,7 +9,6 @@ import {
   History,
   Settings,
   Tags,
-  Truck,
   Users,
   type LucideIcon,
 } from "lucide-react"
@@ -40,7 +39,6 @@ export const GRUPOS_DEL_PANEL: GrupoSecciones[] = [
     secciones: [
       { etiqueta: "Productos", icono: Package, ruta: "/admin/productos" },
       { etiqueta: "Categorías", icono: Tags, ruta: "/admin/categorias" },
-      { etiqueta: "Abastecimiento", icono: Truck, ruta: "/admin/abastecimientos" },
       { etiqueta: "Conteos", icono: ClipboardCheck, ruta: "/admin/conteos" },
     ],
   },

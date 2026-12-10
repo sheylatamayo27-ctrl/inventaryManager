@@ -1,5 +1,6 @@
 import { History } from "lucide-react"
 import type { Metadata } from "next"
+import Link from "next/link"
 import { Suspense } from "react"
 
 import { CargandoPagina, ContenedorPagina, EncabezadoPagina } from "@/components/panel/encabezado-pagina"
@@ -88,7 +89,15 @@ async function Lista({ searchParams }: Pick<PageProps<"/admin/auditoria">, "sear
             return (
               <li key={entrada.id} className="flex flex-wrap gap-x-6 gap-y-1 px-4 py-3.5 sm:px-5">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium text-tinta">{legible.accion}</p>
+                  <p className="font-medium text-tinta">
+                    {legible.enlace ? (
+                      <Link href={legible.enlace} className="underline decoration-linea underline-offset-4 hover:decoration-bosque">
+                        {legible.accion}
+                      </Link>
+                    ) : (
+                      legible.accion
+                    )}
+                  </p>
                   {legible.detalle ? <p className="text-sm break-words text-musgo">{legible.detalle}</p> : null}
                 </div>
                 <div className="text-right text-sm">

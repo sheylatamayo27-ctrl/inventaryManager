@@ -10,7 +10,7 @@ import { formatearCantidad, formatearCUP, formatearFechaLarga, formatearMomento 
 
 export const metadata: Metadata = { title: "Entrada de mercancía" }
 
-export default function PaginaAbastecimiento({ params }: PageProps<"/admin/abastecimientos/[id]">) {
+export default function PaginaAbastecimiento({ params }: PageProps<"/admin/entradas/[id]">) {
   return (
     <ContenedorPagina>
       <Suspense fallback={<CargandoPagina />}>
@@ -22,7 +22,7 @@ export default function PaginaAbastecimiento({ params }: PageProps<"/admin/abast
 
 const costo = (valor: number) => formatearCUP(Math.round(valor * 100) / 100)
 
-async function Detalle({ params }: Pick<PageProps<"/admin/abastecimientos/[id]">, "params">) {
+async function Detalle({ params }: Pick<PageProps<"/admin/entradas/[id]">, "params">) {
   const { id } = await params
   const abastecimiento = await obtenerAbastecimiento(id)
   if (!abastecimiento) notFound()
@@ -32,7 +32,7 @@ async function Detalle({ params }: Pick<PageProps<"/admin/abastecimientos/[id]">
       <EncabezadoPagina
         titulo={`Entrada del ${formatearFechaLarga(abastecimiento.fecha)}`}
         descripcion={`${abastecimiento.proveedor ?? "Sin proveedor"} · registró ${abastecimiento.usuario} el ${formatearMomento(abastecimiento.creado_en)}`}
-        volver={{ href: "/admin/abastecimientos", etiqueta: "Abastecimiento" }}
+        volver={{ href: "/admin/auditoria?tabla=abastecimientos", etiqueta: "Auditoría" }}
       />
 
       {abastecimiento.nota ? <p className="tarjeta px-5 py-4 text-tinta">{abastecimiento.nota}</p> : null}

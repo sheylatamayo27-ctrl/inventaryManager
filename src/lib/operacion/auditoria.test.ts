@@ -48,4 +48,15 @@ describe("auditoría en lenguaje claro", () => {
     )
     expect(r).toEqual({ accion: "Ajustó el stock de Arroz (-2)", detalle: "Rotura no registrada" })
   })
+  it("una entrada de mercancía enlaza a su detalle", () => {
+    const r = describirAuditoria(
+      { tabla: "abastecimientos", accion: "insert", antes: null, despues: { total: 3950, proveedor: "Mayorista" }, registro_id: "abc" },
+      sinProducto,
+    )
+    expect(r).toEqual({
+      accion: "Registró una entrada de mercancía (3950 CUP)",
+      detalle: "Proveedor: Mayorista",
+      enlace: "/admin/entradas/abc",
+    })
+  })
 })
