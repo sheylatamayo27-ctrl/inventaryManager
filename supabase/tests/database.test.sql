@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(66);
+select plan(69);
 
 -- Datos de prueba --------------------------------------------------------------
 
@@ -154,6 +154,10 @@ select results_eq(
 
 -- 6. Conteo físico e integridad ------------------------------------------------
 
+-- Solo puede haber un conteo abierto. Si la tienda tiene uno en curso, se aparta
+-- durante la prueba; al deshacerse la transacción vuelve a quedar abierto.
+update public.conteos set estado = 'cancelado' where estado = 'abierto';
+
 select pg_temp.como('00000000-0000-4000-8000-00000000000a');
 select lives_ok($$ select public.crear_conteo('todo') $$, 'El admin crea un conteo de toda la tienda');
 select lives_ok($$
@@ -214,6 +218,19 @@ select results_eq(
 select pg_temp.como('00000000-0000-4000-8000-00000000000d');
 select throws_ok($$ insert into public.categorias (nombre) values ('Dulces') $$,
   '42501', null, 'Un dependiente no puede crear categorías');
+reset role;
+
+-- Borrar categorías (RF-24): solo si no tienen productos, y la tablet se entera.
+select pg_temp.como('00000000-0000-4000-8000-00000000000a');
+select throws_ok($$ delete from public.categorias where id = '00000000-0000-4000-8000-0000000000c1' $$,
+  '23503', null, 'Una categoría con productos no se puede borrar');
+insert into public.categorias (id, nombre, orden) values ('00000000-0000-4000-8000-0000000000c2', 'Temporada de prueba', 3);
+select lives_ok($$ delete from public.categorias where id = '00000000-0000-4000-8000-0000000000c2' $$,
+  'El admin borra una categoría sin productos');
+reset role;
+select pg_temp.como('00000000-0000-4000-8000-0000000000e1');
+select ok((public.cambios_desde(null) -> 'categorias_borradas') ? '00000000-0000-4000-8000-0000000000c2',
+  'La tablet recibe las categorías borradas para quitarlas');
 reset role;
 
 -- 9. Registro de tablets (F1) --------------------------------------------------

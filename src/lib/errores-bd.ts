@@ -47,6 +47,8 @@ const MENSAJES_RESTRICCION: Record<string, string> = {
   categorias_nombre_unico: "Ya existe una categoría con ese nombre.",
   productos_enteros_si_por_unidad: "En productos por unidad, el stock mínimo tiene que ser un número entero.",
   productos_categoria_id_fkey: "No se puede borrar la categoría porque tiene productos. Desactívala en su lugar.",
+  conteos_categoria_id_fkey:
+    "No se puede borrar la categoría porque se usó en un conteo físico y ese registro se conserva. Desactívala en su lugar.",
   configuracion_nombre_tienda_check: "El nombre de la tienda debe tener de 2 a 60 caracteres.",
   configuracion_billetes_rapidos_check: "Pon entre 1 y 8 billetes rápidos.",
   notas_dia_nota_check: "La nota debe tener de 1 a 500 caracteres.",

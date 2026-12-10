@@ -20,6 +20,7 @@ Proyecto Supabase `inventory-manager` (us-east-1, Postgres 17, plan Free). 17 ta
 | `20261204000100_estadisticas.sql` | Primera versión de las estadísticas (informes completos), sustituida por la siguiente |
 | `20261204000200_estadisticas_basicas.sql` | `estadisticas(desde, hasta)`: facturación, ganancia y ventas del periodo y del anterior, serie por día, semana o mes, y totales por producto. Solo admin |
 | `20261210000100_quitar_paquetes_y_codigo.sql` | Quita de `productos` las columnas `unidades_por_paquete` y `codigo_interno` (con su restricción y su índice único), y de `abastecimiento_lineas` las columnas `paquetes` y `costo_paquete`. Rehace el disparador de auditoría de productos sin esas columnas, y `registrar_abastecimiento` y `crear_producto` sin paquetes |
+| `20261210000200_categorias_borradas.sql` | `cambios_desde` devuelve también `categorias_borradas`: los id de las categorías que la auditoría registró como borradas desde la última descarga, para que la tablet las quite. El borrado en sí ya lo permitía la política «categorias: baja admin», y las claves foráneas (`on delete restrict`) lo impiden si la categoría tiene productos o se usó en un conteo |
 
 Las de la tabla de arriba con «…» empiezan por `20261202000`.
 
@@ -46,7 +47,7 @@ Las de la tabla de arriba con «…» empiezan por `20261202000`.
 | `registrar_ajuste(producto, cantidad_real, motivo)` | Admin | Fija el stock a la cantidad real |
 | `crear_conteo(alcance, categoria)` / `confirmar_conteo(id)` | Admin | Conteo físico y sus ajustes |
 | `verificar_credenciales(correo, contrasena)` | Tablet | Comprueba una contraseña; bloquea 5 min tras 5 fallos |
-| `cambios_desde(fecha)` | Tablet | Lo que cambió desde la última sincronización, sin costos |
+| `cambios_desde(fecha)` | Tablet | Lo que cambió desde la última sincronización, sin costos; incluye las categorías borradas |
 | `resumen_dia(fecha)` | Admin | Total del día, por usuario, anuladas y nota |
 | `descuadres_stock()` | Admin | Productos cuyo stock no coincide con el kardex |
 
@@ -65,16 +66,16 @@ Toda cuenta de Auth necesita `app_metadata.rol` (y `usuario`): el disparador `cr
 
 ## Pruebas (pgTAP)
 
-`supabase/tests/database.test.sql` tiene 66 pruebas: RLS en todas las tablas, que ya no existan las columnas de paquetes ni el código interno, accesos prohibidos por rol, abastecimiento en unidades y libras, venta con centavos, idempotencia, rechazo de decimales y de totales que no cuadran, que los costos nunca lleguen a la tablet, anulaciones, conteo físico, coherencia stock-kardex, inmutabilidad del kardex, alta de productos con stock inicial, escrituras directas del admin desde el panel (categorías y productos), registro y baja de tablets, gestión de dependientes y estadísticas (importes, periodo anterior, agrupación y permisos).
+`supabase/tests/database.test.sql` tiene 69 pruebas: RLS en todas las tablas, que ya no existan las columnas de paquetes ni el código interno, accesos prohibidos por rol, abastecimiento en unidades y libras, venta con centavos, idempotencia, rechazo de decimales y de totales que no cuadran, que los costos nunca lleguen a la tablet, anulaciones, conteo físico, coherencia stock-kardex, inmutabilidad del kardex, alta de productos con stock inicial, escrituras directas del admin desde el panel (categorías y productos), borrado de categorías (no con productos; la tablet recibe las borradas), registro y baja de tablets, gestión de dependientes y estadísticas (importes, periodo anterior, agrupación y permisos).
 
 Todo corre dentro de una transacción que se deshace al final: no deja datos.
 
 - Con la CLI de Supabase: `supabase test db`.
 - Sin CLI: pegar el archivo en el SQL Editor de Supabase y ejecutarlo.
 
-Los datos de prueba usan nombres que no chocan con los de la tienda (la categoría se llama «Cárnicos de prueba»), así que el archivo se puede ejecutar también con la base en uso.
+Los datos de prueba usan nombres que no chocan con los de la tienda (las categorías se llaman «Cárnicos de prueba» y «Temporada de prueba»), así que el archivo se puede ejecutar también con la base en uso. Si la tienda tiene un conteo abierto, la prueba lo aparta mientras dura (solo puede haber uno) y vuelve a quedar abierto al deshacerse la transacción.
 
-Resultado del 10/12/2026 contra el proyecto, ya con datos reales de la tienda: **66 de 66 correctas** en una sola pasada. Se ejecutó con `execute_sql`: cada resultado se guardó en una tabla temporal y, al final, un error provocado a propósito mostró el recuento y deshizo toda la transacción. Después se comprobó que la base seguía igual (2 productos, 6 categorías, ninguna cuenta de prueba).
+Resultado del 10/12/2026 contra el proyecto, con datos reales de la tienda: **69 de 69 correctas**. La primera pasada dio 67: había un conteo abierto de verdad y la prueba no podía crear el suyo; desde entonces el archivo lo aparta como se explica arriba. Se ejecutó con `execute_sql`: cada resultado se guardó en una tabla temporal y, al final, un error provocado a propósito mostró el recuento y deshizo toda la transacción. Después se comprobó que la base seguía igual: el conteo abierto seguía abierto y no quedaba ninguna categoría ni cuenta de prueba.
 
 ## Para la versión 2
 

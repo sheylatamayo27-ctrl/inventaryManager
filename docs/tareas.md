@@ -2,6 +2,22 @@
 
 Cada tarea terminada, con qué se hizo y cómo se verificó. Lo más reciente arriba.
 
+## Eliminar categorías (10/12/2026)
+
+| Tarea | Qué se hizo | Cómo se verificó |
+| --- | --- | --- |
+| Icono de basurero en cada categoría | En Categorías, junto a «Renombrar» y el interruptor de activa, hay un icono de basurero. Si la categoría no tiene productos sale en rojo y pide confirmar: «¿Eliminar la categoría «X»? Desaparecerá del panel y de las tablets. Esto no se puede deshacer.» Si tiene productos (activos o no) sale atenuado y, al pulsarlo, explica que no se puede y qué hacer: cambiar esos productos a otra categoría o desactivarla | Recorrido con Chrome sin ventana y categorías de ejemplo: con 12 productos y con 1 producto, el aviso «No se puede eliminar» (en singular cuando toca) no ofrece borrar; sin productos pide confirmar y «Cancelar» la deja en la lista. En el móvil (390 × 844) las acciones bajan a su propia línea, que antes se montaban sobre el nombre. Sin errores en la consola |
+| Borrado en la base | Acción `eliminarCategoria`: la base solo deja borrar al admin y lo impide si la categoría tiene productos o se usó en un conteo físico; los dos casos tienen su mensaje claro | pgTAP: borrar una categoría con productos falla con `23503`; una vacía se borra. Vitest: los dos errores de clave foránea se traducen a su mensaje (68 pruebas) |
+| La tablet quita las categorías borradas | Migración `20261210000200_categorias_borradas.sql`, ya aplicada: `cambios_desde` devuelve `categorias_borradas` y la tablet las elimina de su base local al sincronizar. Sin esto, una categoría borrada seguiría como pestaña vacía en la tablet | pgTAP: la tablet recibe el id de la categoría borrada. 69 de 69 contra el proyecto |
+
+### Decisiones
+
+- **Con productos, no se borra:** lo impide la propia base (clave foránea), no solo el botón. Desactivar sigue siendo la forma de ocultar una categoría sin perder nada.
+- **El icono con productos no se desactiva del todo:** al pulsarlo explica por qué no se puede, porque el texto al pasar el ratón no se ve en la tablet ni en el móvil.
+- **Una categoría usada en un conteo físico tampoco se borra**, aunque ya no tenga productos: el conteo guarda a qué categoría se refería. El panel muestra el motivo al intentarlo.
+- **El archivo pgTAP aparta el conteo abierto de la tienda** mientras corre, para poder ejecutarse con la base en uso (se deshace al final).
+- **No se probó borrar una categoría real desde el navegador:** hace falta la sesión del admin. El borrado y sus reglas están cubiertos por pgTAP contra la base real.
+
 ## Abastecer desde Productos (10/12/2026)
 
 | Tarea | Qué se hizo | Cómo se verificó |

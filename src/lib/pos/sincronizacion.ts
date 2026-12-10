@@ -126,6 +126,8 @@ type Cambios = {
   equipo: { id: string; codigo: string; nombre: string } | null
   configuracion: { nombre_tienda: string; billetes_rapidos: number[] } | null
   categorias: CategoriaLocal[]
+  /** Id de las categorías borradas en el panel desde la última descarga (RF-24). */
+  categorias_borradas?: string[]
   productos: ProductoLocal[]
   usuarios: Omit<UsuarioLocal, "huella" | "version_huella">[]
   ventas_anuladas: { id: string; motivo: string; anulada_en: string }[]
@@ -149,6 +151,8 @@ async function descargarCambios(supabase: ClienteEquipo): Promise<"ok" | "red" |
   await base.transaction("rw", [base.productos, base.categorias, base.usuarios, base.ventas, base.meta], async () => {
     if (cambios.productos.length) await base.productos.bulkPut(cambios.productos)
     if (cambios.categorias.length) await base.categorias.bulkPut(cambios.categorias)
+    // Una categoría borrada no puede tener productos, así que basta con quitarla.
+    if (cambios.categorias_borradas?.length) await base.categorias.bulkDelete(cambios.categorias_borradas)
 
     const sesion = await leerMeta("sesion")
     for (const usuario of cambios.usuarios) {

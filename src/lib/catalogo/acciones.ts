@@ -110,6 +110,22 @@ export async function cambiarEstadoCategoria(id: string, activa: boolean): Promi
   return { ok: true }
 }
 
+/**
+ * RF-24 · Borra una categoría. La base lo impide si tiene productos (activos o
+ * no) o si se usó en un conteo; en ese caso el mensaje propone desactivarla. La
+ * tablet la quita en su próxima descarga (`categorias_borradas`).
+ */
+export async function eliminarCategoria(id: string): Promise<Resultado> {
+  await obtenerAdmin()
+  const supabase = await crearClienteServidor()
+  const { data, error } = await supabase.from("categorias").delete().eq("id", id).select("id")
+  if (error) return fallo(mensajeErrorBD(error))
+  if (!data?.length) return fallo("Esa categoría ya no existe. Recarga la página.")
+
+  refresh()
+  return { ok: true }
+}
+
 /** Sube o baja una categoría un puesto; reescribe el orden como 1, 2, 3… */
 export async function moverCategoria(id: string, direccion: "arriba" | "abajo"): Promise<Resultado> {
   await obtenerAdmin()
