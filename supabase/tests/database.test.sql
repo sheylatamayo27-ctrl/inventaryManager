@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(63);
+select plan(66);
 
 -- Datos de prueba --------------------------------------------------------------
 
@@ -27,12 +27,12 @@ values
 insert into public.equipos (id, nombre, codigo, cuenta_id)
 values ('00000000-0000-4000-8000-0000000000f1', 'Tablet mostrador', 'T1', '00000000-0000-4000-8000-0000000000e1');
 
-insert into public.categorias (id, nombre) values ('00000000-0000-4000-8000-0000000000c1', '  Cárnicos ');
+insert into public.categorias (id, nombre) values ('00000000-0000-4000-8000-0000000000c1', '  Cárnicos   de prueba ');
 
-insert into public.productos (id, nombre, categoria_id, unidad_venta, unidades_por_paquete, precio_venta)
+insert into public.productos (id, nombre, categoria_id, unidad_venta, precio_venta)
 values
-  ('00000000-0000-4000-8000-000000000051', 'Salchichas', '00000000-0000-4000-8000-0000000000c1', 'unidad', 10, 80),
-  ('00000000-0000-4000-8000-000000000052', 'Pollo',      '00000000-0000-4000-8000-0000000000c1', 'libra',  null, 340);
+  ('00000000-0000-4000-8000-000000000051', 'Salchichas', '00000000-0000-4000-8000-0000000000c1', 'unidad', 80),
+  ('00000000-0000-4000-8000-000000000052', 'Pollo',      '00000000-0000-4000-8000-0000000000c1', 'libra',  340);
 
 -- Actuar como un usuario con sesión (RESET ROLE vuelve a postgres).
 create function pg_temp.como(p_sub text) returns void language plpgsql as $$
@@ -50,8 +50,11 @@ select is(
   (select count(*) from public.perfiles where id::text like '00000000-0000-4000-8000-%'), 3::bigint,
   'Cada cuenta de Auth crea su perfil');
 select is(
-  (select nombre || '|' || nombre_normalizado from public.categorias where id = '00000000-0000-4000-8000-0000000000c1'), 'Cárnicos|carnicos',
+  (select nombre || '|' || nombre_normalizado from public.categorias where id = '00000000-0000-4000-8000-0000000000c1'), 'Cárnicos de prueba|carnicos de prueba',
   'Los nombres se limpian y se normalizan sin tildes');
+select hasnt_column('public', 'productos', 'unidades_por_paquete', 'Los productos ya no guardan unidades por paquete');
+select hasnt_column('public', 'productos', 'codigo_interno', 'Los productos ya no tienen código interno');
+select hasnt_column('public', 'abastecimiento_lineas', 'paquetes', 'Las entradas ya no se registran en paquetes');
 
 -- 2. Accesos prohibidos --------------------------------------------------------
 
@@ -73,13 +76,13 @@ select pg_temp.como('00000000-0000-4000-8000-00000000000a');
 select lives_ok($$ select public.registrar_abastecimiento('{
   "proveedor": "Distribuidora",
   "lineas": [
-    {"producto_id": "00000000-0000-4000-8000-000000000051", "modo": "paquetes", "cantidad": 2, "costo": 500},
-    {"producto_id": "00000000-0000-4000-8000-000000000052", "modo": "unidades", "cantidad": 40, "costo": 300}
-  ]}') $$, 'El admin registra un abastecimiento en paquetes y en libras');
+    {"producto_id": "00000000-0000-4000-8000-000000000051", "cantidad": 20, "costo": 50},
+    {"producto_id": "00000000-0000-4000-8000-000000000052", "cantidad": 40, "costo": 300}
+  ]}') $$, 'El admin registra un abastecimiento en unidades y en libras');
 select results_eq(
   $$ select stock_actual, costo_promedio from public.productos where id::text like '00000000-0000-4000-8000-%' order by nombre $$,
   $$ values (40.00::numeric, 300.0000::numeric), (20.00::numeric, 50.0000::numeric) $$,
-  'Paquetes se convierten a unidades y costo por unidad (RN-46)');
+  'La entrada suma el stock y fija el costo de cada producto (RN-11)');
 select throws_ok($$ update public.productos set stock_actual = 999 $$, '42501', null,
   'Ni el admin puede cambiar el stock a mano (RN-06)');
 select lives_ok($$ update public.productos set precio_venta = 85 where nombre = 'Salchichas' $$,

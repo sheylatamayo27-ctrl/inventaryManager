@@ -14,12 +14,10 @@ export type Database = {
         Row: {
           abastecimiento_id: string
           cantidad: number
-          costo_paquete: number | null
           costo_promedio_anterior: number
           costo_promedio_nuevo: number
           costo_unitario: number
           id: number
-          paquetes: number | null
           producto_id: string
           subtotal: number
         }
@@ -240,7 +238,6 @@ export type Database = {
           activo: boolean
           actualizado_en: string
           categoria_id: string
-          codigo_interno: string | null
           costo_promedio: number
           creado_en: string
           descripcion: string | null
@@ -252,31 +249,26 @@ export type Database = {
           stock_actual: number
           stock_minimo: number
           unidad_venta: Database["public"]["Enums"]["unidad_venta"]
-          unidades_por_paquete: number | null
         }
         Insert: {
           activo?: boolean
           categoria_id: string
-          codigo_interno?: string | null
           descripcion?: string | null
           foto_path?: string | null
           nombre: string
           precio_venta: number
           stock_minimo?: number
           unidad_venta: Database["public"]["Enums"]["unidad_venta"]
-          unidades_por_paquete?: number | null
         }
         Update: {
           activo?: boolean
           categoria_id?: string
-          codigo_interno?: string | null
           descripcion?: string | null
           foto_path?: string | null
           nombre?: string
           precio_venta?: number
           stock_minimo?: number
           unidad_venta?: Database["public"]["Enums"]["unidad_venta"]
-          unidades_por_paquete?: number | null
         }
         Relationships: []
       }

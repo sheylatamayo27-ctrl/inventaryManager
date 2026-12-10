@@ -90,7 +90,7 @@ export function NuevaSalida({ productos }: { productos: ProductoResumen[] }) {
                   {productos.map((p) => (
                     <CommandItem
                       key={p.id}
-                      value={`${p.nombre} ${p.codigo_interno ?? ""}`}
+                      value={p.nombre}
                       onSelect={() => {
                         setProducto(p)
                         setBuscador(false)

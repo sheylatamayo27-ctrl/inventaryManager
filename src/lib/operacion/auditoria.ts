@@ -27,6 +27,7 @@ const CAMPOS: Record<string, string> = {
   stock_minimo: "stock mínimo",
   categoria_id: "categoría",
   descripcion: "descripción",
+  // Columnas ya borradas: siguen aquí para leer bien los registros antiguos.
   codigo_interno: "código interno",
   unidades_por_paquete: "unidades por paquete",
   foto_path: "foto",

@@ -306,10 +306,11 @@ function TarjetaProducto({
         bloqueado && "opacity-50 grayscale",
       )}
     >
-      <span className="relative block aspect-[4/3] w-full bg-brote">
+      <span className={cn("relative block aspect-[4/3] w-full", foto ? "bg-white" : "bg-brote")}>
         {foto ? (
+          // La foto es cuadrada y ya viene encuadrada: se muestra entera, sin volver a recortarla.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={foto} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+          <img src={foto} alt="" loading="lazy" decoding="async" className="size-full object-contain" />
         ) : (
           <span className="grid size-full place-items-center font-heading text-4xl font-semibold text-hoja" aria-hidden>
             {producto.nombre.charAt(0).toUpperCase()}

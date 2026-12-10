@@ -85,13 +85,9 @@ async function Ficha({ params, searchParams }: PageProps<"/admin/productos/[id]"
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{categoria}</Badge>
             <Badge variant="outline">Se vende por {porLibra ? "libra" : "unidad"}</Badge>
-            {producto.unidades_por_paquete ? (
-              <Badge variant="outline">Paquete de {producto.unidades_por_paquete} u</Badge>
-            ) : null}
             {producto.activo ? null : <Badge variant="destructive">Inactivo · no aparece en la tablet</Badge>}
           </div>
           {producto.descripcion ? <p className="text-musgo">{producto.descripcion}</p> : null}
-          {producto.codigo_interno ? <p className="text-sm text-musgo">Código interno: {producto.codigo_interno}</p> : null}
         </div>
       </section>
 

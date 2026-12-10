@@ -19,6 +19,7 @@ Proyecto Supabase `inventory-manager` (us-east-1, Postgres 17, plan Free). 17 ta
 | `20261203000500_usuarios_y_equipos.sql` | Alta, nombre, contraseña y estado de los dependientes, y baja de tablets (revoca sus sesiones) |
 | `20261204000100_estadisticas.sql` | Primera versión de las estadísticas (informes completos), sustituida por la siguiente |
 | `20261204000200_estadisticas_basicas.sql` | `estadisticas(desde, hasta)`: facturación, ganancia y ventas del periodo y del anterior, serie por día, semana o mes, y totales por producto. Solo admin |
+| `20261210000100_quitar_paquetes_y_codigo.sql` | Quita de `productos` las columnas `unidades_por_paquete` y `codigo_interno` (con su restricción y su índice único), y de `abastecimiento_lineas` las columnas `paquetes` y `costo_paquete`. Rehace el disparador de auditoría de productos sin esas columnas, y `registrar_abastecimiento` y `crear_producto` sin paquetes |
 
 Las de la tabla de arriba con «…» empiezan por `20261202000`.
 
@@ -41,13 +42,15 @@ Las de la tabla de arriba con «…» empiezan por `20261202000`.
 | `anular_venta(id, motivo)` | Admin | Anula la venta completa y devuelve el stock |
 | `registrar_salida(p_salida)` | Tablet o admin | Merma sin aprobación; idempotente por `id` |
 | `anular_salida(id, motivo)` | Admin | Anula una salida y devuelve el stock |
-| `registrar_abastecimiento(p)` | Admin | Entrada en unidades, libras o paquetes; recalcula el costo promedio |
+| `registrar_abastecimiento(p)` | Admin | Entrada en unidades o libras (cada línea: `producto_id`, `cantidad`, `costo`); recalcula el costo promedio |
 | `registrar_ajuste(producto, cantidad_real, motivo)` | Admin | Fija el stock a la cantidad real |
 | `crear_conteo(alcance, categoria)` / `confirmar_conteo(id)` | Admin | Conteo físico y sus ajustes |
 | `verificar_credenciales(correo, contrasena)` | Tablet | Comprueba una contraseña; bloquea 5 min tras 5 fallos |
 | `cambios_desde(fecha)` | Tablet | Lo que cambió desde la última sincronización, sin costos |
 | `resumen_dia(fecha)` | Admin | Total del día, por usuario, anuladas y nota |
 | `descuadres_stock()` | Admin | Productos cuyo stock no coincide con el kardex |
+
+Las fotos de los productos se guardan en el bucket `productos` como WebP cuadrados de 600 px como máximo, ya encuadrados en el navegador (ver `lib/catalogo/encuadre.ts`). La base solo guarda su ruta en `productos.foto_path`.
 
 Errores: `P0001` con códigos en mayúsculas (`TOTAL_NO_CUADRA`, `CANTIDAD_DEBE_SER_ENTERA`, `VENTA_YA_ANULADA`…) y `42501` para `NO_AUTORIZADO` / `EQUIPO_NO_AUTORIZADO`.
 
@@ -62,14 +65,16 @@ Toda cuenta de Auth necesita `app_metadata.rol` (y `usuario`): el disparador `cr
 
 ## Pruebas (pgTAP)
 
-`supabase/tests/database.test.sql` tiene 63 pruebas: RLS en todas las tablas, accesos prohibidos por rol, abastecimiento en paquetes y libras, venta con centavos, idempotencia, rechazo de decimales y de totales que no cuadran, que los costos nunca lleguen a la tablet, anulaciones, conteo físico, coherencia stock-kardex, inmutabilidad del kardex, alta de productos con stock inicial, escrituras directas del admin desde el panel (categorías y productos), registro y baja de tablets, gestión de dependientes y estadísticas (importes, periodo anterior, agrupación y permisos).
+`supabase/tests/database.test.sql` tiene 66 pruebas: RLS en todas las tablas, que ya no existan las columnas de paquetes ni el código interno, accesos prohibidos por rol, abastecimiento en unidades y libras, venta con centavos, idempotencia, rechazo de decimales y de totales que no cuadran, que los costos nunca lleguen a la tablet, anulaciones, conteo físico, coherencia stock-kardex, inmutabilidad del kardex, alta de productos con stock inicial, escrituras directas del admin desde el panel (categorías y productos), registro y baja de tablets, gestión de dependientes y estadísticas (importes, periodo anterior, agrupación y permisos).
 
 Todo corre dentro de una transacción que se deshace al final: no deja datos.
 
 - Con la CLI de Supabase: `supabase test db`.
 - Sin CLI: pegar el archivo en el SQL Editor de Supabase y ejecutarlo.
 
-Resultado del 03/12/2026 contra el proyecto: **55 de 55 correctas** (las 41 primeras en una pasada y las 14 de tablets y dependientes en otra), y la base quedó como estaba.
+Los datos de prueba usan nombres que no chocan con los de la tienda (la categoría se llama «Cárnicos de prueba»), así que el archivo se puede ejecutar también con la base en uso.
+
+Resultado del 10/12/2026 contra el proyecto, ya con datos reales de la tienda: **66 de 66 correctas** en una sola pasada. Se ejecutó con `execute_sql`: cada resultado se guardó en una tabla temporal y, al final, un error provocado a propósito mostró el recuento y deshizo toda la transacción. Después se comprobó que la base seguía igual (2 productos, 6 categorías, ninguna cuenta de prueba).
 
 ## Para la versión 2
 

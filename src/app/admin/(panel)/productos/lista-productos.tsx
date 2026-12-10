@@ -1,8 +1,8 @@
 "use client"
 
-import { PackageSearch, Search, TriangleAlert } from "lucide-react"
+import { LayoutGrid, List, PackageSearch, Search, TriangleAlert } from "lucide-react"
 import Link from "next/link"
-import { useDeferredValue, useMemo, useState } from "react"
+import { useDeferredValue, useMemo, useState, useSyncExternalStore } from "react"
 
 import { FotoProducto } from "@/components/panel/foto-producto"
 import { Input } from "@/components/ui/input"
@@ -21,6 +21,42 @@ const FILTROS = [
 
 type Filtro = (typeof FILTROS)[number]["valor"]
 const TODAS = "todas"
+
+// Vista (lista o cuadrícula): se recuerda en este navegador ------------------------
+
+const VISTAS = [
+  { valor: "lista", etiqueta: "Lista", Icono: List },
+  { valor: "cuadricula", etiqueta: "Cuadrícula", Icono: LayoutGrid },
+] as const
+type Vista = (typeof VISTAS)[number]["valor"]
+const CLAVE_VISTA = "panel.productos.vista"
+const oyentesVista = new Set<() => void>()
+
+function suscribirVista(avisar: () => void) {
+  oyentesVista.add(avisar)
+  window.addEventListener("storage", avisar) // cambios desde otra pestaña
+  return () => {
+    oyentesVista.delete(avisar)
+    window.removeEventListener("storage", avisar)
+  }
+}
+
+function leerVista(): Vista {
+  try {
+    return localStorage.getItem(CLAVE_VISTA) === "cuadricula" ? "cuadricula" : "lista"
+  } catch {
+    return "lista"
+  }
+}
+
+function guardarVista(vista: Vista) {
+  try {
+    localStorage.setItem(CLAVE_VISTA, vista)
+  } catch {
+    // Sin almacenamiento (modo privado estricto): la vista dura lo que la página.
+  }
+  oyentesVista.forEach((avisar) => avisar())
+}
 
 /** Sin tildes y en minúsculas, igual que nombre_normalizado en la base. */
 function normalizar(texto: string) {
@@ -53,6 +89,8 @@ export function ListaProductos({
   const [categoria, setCategoria] = useState(TODAS)
   const [filtro, setFiltro] = useState<Filtro>(filtroInicial)
   const busquedaDiferida = useDeferredValue(busqueda)
+  // En el servidor no hay localStorage: se pinta la lista y, al hidratar, la preferida.
+  const vista = useSyncExternalStore(suscribirVista, leerVista, () => "lista" as Vista)
 
   const nombreCategoria = useMemo(() => new Map(categorias.map((c) => [c.id, c.nombre])), [categorias])
 
@@ -62,9 +100,7 @@ export function ListaProductos({
       (producto) =>
         pasaFiltro(producto, filtro) &&
         (categoria === TODAS || producto.categoria_id === categoria) &&
-        (!texto ||
-          normalizar(producto.nombre).includes(texto) ||
-          (producto.codigo_interno && normalizar(producto.codigo_interno).includes(texto))),
+        (!texto || normalizar(producto.nombre).includes(texto)),
     )
   }, [productos, filtro, categoria, busquedaDiferida])
 
@@ -97,7 +133,7 @@ export function ListaProductos({
             type="search"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar por nombre o código"
+            placeholder="Buscar por nombre"
             className="h-11 pl-9"
           />
         </div>
@@ -136,12 +172,37 @@ export function ListaProductos({
         ))}
       </div>
 
-      <p className="text-sm text-musgo" aria-live="polite">
-        {visibles.length} {visibles.length === 1 ? "producto" : "productos"}
-      </p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-musgo" aria-live="polite">
+          {visibles.length} {visibles.length === 1 ? "producto" : "productos"}
+        </p>
+        <div className="flex rounded-lg border border-linea bg-white p-0.5" role="group" aria-label="Ver como">
+          {VISTAS.map(({ valor, etiqueta, Icono }) => (
+            <button
+              key={valor}
+              type="button"
+              aria-pressed={vista === valor}
+              onClick={() => guardarVista(valor)}
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm transition-colors",
+                vista === valor ? "bg-brote font-medium text-hoja" : "text-musgo hover:text-tinta",
+              )}
+            >
+              <Icono className="size-4" aria-hidden />
+              {etiqueta}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {visibles.length === 0 ? (
         <p className="tarjeta px-6 py-10 text-center text-musgo">Ningún producto coincide con la búsqueda y los filtros.</p>
+      ) : vista === "cuadricula" ? (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5" aria-label="Productos">
+          {visibles.map((producto) => (
+            <CeldaProducto key={producto.id} producto={producto} categoria={nombreCategoria.get(producto.categoria_id)} />
+          ))}
+        </ul>
       ) : (
         <>
           {/* Escritorio: tabla */}
@@ -226,6 +287,41 @@ function FilaProducto({ producto, categoria }: { producto: ProductoResumen; cate
         <EtiquetaStock producto={producto} />
       </td>
     </tr>
+  )
+}
+
+/** Cuadrícula: la foto entera arriba, y debajo nombre, categoría, precio y stock. */
+function CeldaProducto({ producto, categoria }: { producto: ProductoResumen; categoria?: string }) {
+  return (
+    <li>
+      <Link
+        href={`/admin/productos/${producto.id}`}
+        className={cn(
+          "tarjeta group flex h-full flex-col gap-3 p-2.5 transition-colors hover:border-savia active:bg-papel sm:p-3",
+          !producto.activo && "opacity-70",
+        )}
+      >
+        <div className="relative">
+          <FotoProducto ruta={producto.foto_path} nombre={producto.nombre} tamano="cuadro" />
+          {producto.activo ? null : (
+            <span className="absolute top-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-medium text-musgo">
+              Inactivo
+            </span>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-0.5">
+          <p className="line-clamp-2 leading-snug font-medium text-tinta group-hover:text-bosque">{producto.nombre}</p>
+          <p className="truncate text-sm text-musgo">{categoria ?? "Sin categoría"}</p>
+        </div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-0.5 text-sm">
+          <p className="font-heading text-base font-semibold text-tinta tabular-nums">
+            {formatearCUP(producto.precio_venta)}
+            <span className="text-sm font-normal text-musgo">{porUnidad(producto)}</span>
+          </p>
+          <EtiquetaStock producto={producto} />
+        </div>
+      </Link>
+    </li>
   )
 }
 

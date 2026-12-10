@@ -10,12 +10,10 @@ const MENSAJES_RPC: Record<string, string> = {
   CANTIDAD_INVALIDA: "La cantidad debe ser mayor que 0 y tener como máximo 2 decimales.",
   CANTIDAD_DEBE_SER_ENTERA: "Este producto se vende por unidad: la cantidad tiene que ser un número entero.",
   IMPORTE_INVALIDO: "El importe debe ser mayor que 0 y tener como máximo 2 decimales.",
-  PAQUETE_NO_CONFIGURADO: "Ese producto no tiene unidades por paquete. Regístralo en unidades o configura el paquete.",
   UNIDAD_VENTA_BLOQUEADA:
     "No se puede cambiar entre unidad y libra porque el producto ya tiene movimientos. Crea un producto nuevo.",
   PRODUCTO_NO_EXISTE: "Uno de los productos ya no existe. Recarga la página.",
   ABASTECIMIENTO_SIN_LINEAS: "Añade al menos un producto.",
-  MODO_INVALIDO: "Elige si la línea va en unidades o en paquetes.",
   MOTIVO_OBLIGATORIO: "Escribe un motivo de 3 a 300 caracteres.",
   // Punto de venta
   TOTAL_NO_CUADRA: "El total no coincide con la suma de los productos. Vuelve a hacer la venta.",
@@ -46,10 +44,8 @@ const MENSAJES_RPC: Record<string, string> = {
 
 const MENSAJES_RESTRICCION: Record<string, string> = {
   productos_nombre_activo_unico: "Ya hay un producto activo con ese nombre.",
-  productos_codigo_interno_unico: "Ese código interno ya lo usa otro producto.",
   categorias_nombre_unico: "Ya existe una categoría con ese nombre.",
   productos_enteros_si_por_unidad: "En productos por unidad, el stock mínimo tiene que ser un número entero.",
-  productos_paquete_solo_por_unidad: "Las unidades por paquete solo se usan en productos por unidad.",
   productos_categoria_id_fkey: "No se puede borrar la categoría porque tiene productos. Desactívala en su lugar.",
   configuracion_nombre_tienda_check: "El nombre de la tienda debe tener de 2 a 60 caracteres.",
   configuracion_billetes_rapidos_check: "Pon entre 1 y 8 billetes rápidos.",

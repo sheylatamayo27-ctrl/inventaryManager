@@ -30,18 +30,16 @@ export type ProductoResumen = Pick<
   | "nombre"
   | "categoria_id"
   | "unidad_venta"
-  | "unidades_por_paquete"
   | "precio_venta"
   | "costo_promedio"
   | "stock_actual"
   | "stock_minimo"
   | "foto_path"
   | "activo"
-  | "codigo_interno"
 >
 
 const COLUMNAS_RESUMEN =
-  "id, nombre, categoria_id, unidad_venta, unidades_por_paquete, precio_venta, costo_promedio, stock_actual, stock_minimo, foto_path, activo, codigo_interno"
+  "id, nombre, categoria_id, unidad_venta, precio_venta, costo_promedio, stock_actual, stock_minimo, foto_path, activo"
 
 /** Todos los productos (la tienda tiene cientos, no miles): se filtran en pantalla al instante. */
 export async function listarProductos(): Promise<ProductoResumen[]> {

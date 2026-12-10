@@ -1,7 +1,7 @@
 /**
  * Cálculos del catálogo que se muestran antes de guardar. Repiten exactamente
- * lo que hace la base de datos (private.aplicar_movimiento, RN-12 y RN-46),
- * para que lo que ve el admin coincida con lo que se guarda.
+ * lo que hace la base de datos (private.aplicar_movimiento, RN-12), para que
+ * lo que ve el admin coincida con lo que se guarda.
  */
 
 const redondear = (valor: number, decimales: number) => {
@@ -9,38 +9,29 @@ const redondear = (valor: number, decimales: number) => {
   return Math.round(valor * factor) / factor
 }
 
+/** Cantidad en unidades o libras, y costo por unidad o por libra. */
 export type LineaParaCalcular = {
-  modo: "unidades" | "paquetes"
   cantidad: number
   costo: number
-  unidadesPorPaquete: number | null
   stockActual: number
   costoPromedio: number
 }
 
 export type LineaCalculada = {
-  unidades: number
-  costoUnitario: number
   subtotal: number
   costoPromedioNuevo: number
 }
 
 export function calcularLineaAbastecimiento(linea: LineaParaCalcular): LineaCalculada {
-  const enPaquetes = linea.modo === "paquetes" && linea.unidadesPorPaquete
-  const unidades = enPaquetes ? linea.cantidad * (linea.unidadesPorPaquete as number) : linea.cantidad
-  const costoUnitario = enPaquetes ? redondear(linea.costo / (linea.unidadesPorPaquete as number), 4) : linea.costo
-
   const costoPromedioNuevo =
     linea.stockActual <= 0
-      ? costoUnitario
+      ? linea.costo
       : redondear(
-          (linea.stockActual * linea.costoPromedio + unidades * costoUnitario) / (linea.stockActual + unidades),
+          (linea.stockActual * linea.costoPromedio + linea.cantidad * linea.costo) / (linea.stockActual + linea.cantidad),
           4,
         )
 
   return {
-    unidades,
-    costoUnitario,
     subtotal: redondear(linea.cantidad * linea.costo, 2),
     costoPromedioNuevo,
   }

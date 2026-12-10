@@ -160,11 +160,7 @@ export async function crearProducto(formulario: FormData): Promise<Resultado> {
 
   const producto = validado.data
   const { data, error } = await supabase.rpc("crear_producto", {
-    p_producto: {
-      ...producto,
-      unidades_por_paquete: producto.unidad_venta === "unidad" ? (producto.unidades_por_paquete ?? null) : null,
-      foto_path: rutaFoto,
-    },
+    p_producto: { ...producto, foto_path: rutaFoto },
   })
 
   if (error) {
@@ -205,11 +201,9 @@ export async function actualizarProducto(id: string, formulario: FormData): Prom
       nombre: producto.nombre,
       categoria_id: producto.categoria_id,
       unidad_venta: producto.unidad_venta,
-      unidades_por_paquete: producto.unidad_venta === "unidad" ? (producto.unidades_por_paquete ?? null) : null,
       precio_venta: producto.precio_venta,
       stock_minimo: producto.stock_minimo ?? 0,
       descripcion: producto.descripcion || null,
-      codigo_interno: producto.codigo_interno || null,
       foto_path: rutaFoto,
     })
     .eq("id", id)

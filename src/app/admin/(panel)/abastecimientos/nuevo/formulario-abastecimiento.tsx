@@ -20,8 +20,7 @@ import { esquemaAbastecimiento } from "@/lib/catalogo/esquemas"
 import { formatearCantidad, formatearCUP } from "@/lib/formato"
 import { cn } from "@/lib/utils"
 
-type Modo = "unidades" | "paquetes"
-type Linea = { clave: string; productoId: string; modo: Modo; cantidad: string; costo: string }
+type Linea = { clave: string; productoId: string; cantidad: string; costo: string }
 
 const aNumero = (texto: string) => {
   const limpio = texto.trim().replace(/\s/g, "").replace(",", ".")
@@ -35,8 +34,7 @@ const aTexto = (valor: number) => String(Math.round(valor * 100) / 100).replace(
 /** Costo mostrado con 2 decimales aunque internamente tenga 4. */
 const costo = (valor: number) => formatearCUP(Math.round(valor * 100) / 100)
 
-function etiquetaCosto(producto: ProductoResumen, modo: Modo) {
-  if (modo === "paquetes") return "Costo por paquete"
+function etiquetaCosto(producto: ProductoResumen) {
   return producto.unidad_venta === "libra" ? "Costo por libra" : "Costo por unidad"
 }
 
@@ -70,10 +68,8 @@ export function FormularioAbastecimiento({
     const calculo =
       cantidad !== null && cantidad > 0 && costoLinea !== null && costoLinea > 0
         ? calcularLineaAbastecimiento({
-            modo: linea.modo,
             cantidad,
             costo: costoLinea,
-            unidadesPorPaquete: producto.unidades_por_paquete,
             stockActual: producto.stock_actual,
             costoPromedio: producto.costo_promedio,
           })
@@ -94,7 +90,6 @@ export function FormularioAbastecimiento({
       {
         clave,
         productoId: producto.id,
-        modo: "unidades",
         cantidad: "",
         // El último costo conocido como punto de partida; se puede cambiar.
         costo: producto.costo_promedio > 0 ? aTexto(producto.costo_promedio) : "",
@@ -107,17 +102,6 @@ export function FormularioAbastecimiento({
     setLineas((actuales) => actuales.map((l) => (l.clave === clave ? { ...l, ...cambios } : l)))
   }
 
-  function cambiarModo(linea: Linea, producto: ProductoResumen, modo: Modo) {
-    if (modo === linea.modo || !producto.unidades_por_paquete) return
-    // Al pasar de unidad a paquete (o al revés) el costo se convierte para no perderlo.
-    const actual = aNumero(linea.costo)
-    const convertido =
-      actual === null
-        ? linea.costo
-        : aTexto(modo === "paquetes" ? actual * producto.unidades_por_paquete : actual / producto.unidades_por_paquete)
-    cambiar(linea.clave, { modo, costo: convertido })
-  }
-
   function quitar(clave: string) {
     setLineas((actuales) => actuales.filter((l) => l.clave !== clave))
   }
@@ -127,7 +111,7 @@ export function FormularioAbastecimiento({
       fecha,
       proveedor: proveedor.trim() || undefined,
       nota: nota.trim() || undefined,
-      lineas: lineas.map((l) => ({ producto_id: l.productoId, modo: l.modo, cantidad: l.cantidad, costo: l.costo })),
+      lineas: lineas.map((l) => ({ producto_id: l.productoId, cantidad: l.cantidad, costo: l.costo })),
     }
     const nuevos: Record<string, string> = {}
     const resultado = esquemaAbastecimiento.safeParse(entrada)
@@ -137,11 +121,11 @@ export function FormularioAbastecimiento({
         if (!nuevos[ruta]) nuevos[ruta] = problema.message
       }
     }
-    // Por unidad (o en paquetes) solo se aceptan cantidades enteras.
+    // Por unidad solo se aceptan cantidades enteras.
     lineas.forEach((linea, i) => {
       const producto = porId.get(linea.productoId)
       const cantidad = aNumero(linea.cantidad)
-      const entera = producto?.unidad_venta === "unidad" || linea.modo === "paquetes"
+      const entera = producto?.unidad_venta === "unidad"
       if (entera && cantidad !== null && !Number.isInteger(cantidad) && !nuevos[`lineas.${i}.cantidad`]) {
         nuevos[`lineas.${i}.cantidad`] = "Debe ser un número entero."
       }
@@ -219,7 +203,7 @@ export function FormularioAbastecimiento({
         {calculadas.map(({ linea, producto, calculo }, i) => {
           const errorCantidad = errores[`lineas.${i}.cantidad`]
           const errorCosto = errores[`lineas.${i}.costo`]
-          const enPaquetes = linea.modo === "paquetes"
+          const porLibra = producto.unidad_venta === "libra"
           return (
             <article key={linea.clave} className="tarjeta flex flex-col gap-4 p-4 sm:p-5">
               <header className="flex items-start gap-3">
@@ -242,51 +226,22 @@ export function FormularioAbastecimiento({
                 </Button>
               </header>
 
-              {producto.unidades_por_paquete ? (
-                <div className="grid grid-cols-2 gap-2 sm:max-w-sm" role="radiogroup" aria-label="Cómo llegó">
-                  {(
-                    [
-                      ["unidades", "Por unidades"],
-                      ["paquetes", `Paquetes de ${producto.unidades_por_paquete}`],
-                    ] as const
-                  ).map(([modo, texto]) => (
-                    <button
-                      key={modo}
-                      type="button"
-                      role="radio"
-                      aria-checked={linea.modo === modo}
-                      onClick={() => cambiarModo(linea, producto, modo)}
-                      className={cn(
-                        "h-10 rounded-lg border px-3 text-sm font-medium transition-colors",
-                        linea.modo === modo ? "border-bosque bg-brote text-hoja" : "border-linea bg-white text-tinta hover:bg-papel",
-                      )}
-                    >
-                      {texto}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-
               <div className="grid gap-4 sm:grid-cols-2">
-                <Campo
-                  id={`cantidad-${linea.clave}`}
-                  etiqueta={enPaquetes ? "Paquetes" : producto.unidad_venta === "libra" ? "Libras" : "Unidades"}
-                  error={errorCantidad}
-                >
+                <Campo id={`cantidad-${linea.clave}`} etiqueta={porLibra ? "Libras" : "Unidades"} error={errorCantidad}>
                   <Input
                     id={`cantidad-${linea.clave}`}
                     ref={(nodo) => {
                       if (nodo) refsCantidad.current.set(linea.productoId, nodo)
                       else refsCantidad.current.delete(linea.productoId)
                     }}
-                    inputMode={producto.unidad_venta === "libra" && !enPaquetes ? "decimal" : "numeric"}
+                    inputMode={porLibra ? "decimal" : "numeric"}
                     autoComplete="off"
                     aria-invalid={!!errorCantidad}
                     value={linea.cantidad}
                     onChange={(e) => cambiar(linea.clave, { cantidad: e.target.value })}
                   />
                 </Campo>
-                <Campo id={`costo-${linea.clave}`} etiqueta={`${etiquetaCosto(producto, linea.modo)} (CUP)`} error={errorCosto}>
+                <Campo id={`costo-${linea.clave}`} etiqueta={`${etiquetaCosto(producto)} (CUP)`} error={errorCosto}>
                   <Input
                     id={`costo-${linea.clave}`}
                     inputMode="decimal"
@@ -302,8 +257,9 @@ export function FormularioAbastecimiento({
                 <p className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg bg-papel px-3 py-2.5 text-sm text-musgo">
                   <span>
                     Entran{" "}
-                    <strong className="font-semibold text-tinta">{formatearCantidad(calculo.unidades, producto.unidad_venta)}</strong>
-                    {enPaquetes ? ` a ${costo(calculo.costoUnitario)} c/u` : ""}
+                    <strong className="font-semibold text-tinta">
+                      {formatearCantidad(aNumero(linea.cantidad) ?? 0, producto.unidad_venta)}
+                    </strong>
                   </span>
                   <span>
                     Costo promedio{" "}
@@ -346,7 +302,7 @@ export function FormularioAbastecimiento({
                   return (
                     <CommandItem
                       key={producto.id}
-                      value={`${producto.nombre} ${producto.codigo_interno ?? ""}`}
+                      value={producto.nombre}
                       onSelect={() => anadir(producto)}
                       className="gap-3 py-2"
                     >

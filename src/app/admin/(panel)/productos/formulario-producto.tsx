@@ -1,6 +1,6 @@
 "use client"
 
-import { ImagePlus, Loader2, Trash2, TriangleAlert } from "lucide-react"
+import { Crop, ImagePlus, Loader2, Trash2, TriangleAlert } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
@@ -8,14 +8,15 @@ import { Controller, useForm, useWatch, type FieldErrors, type FieldPath, type R
 import { toast } from "sonner"
 
 import { AvisoError, Campo } from "@/components/panel/campo"
+import { DialogoEncuadre, type FotoOriginal } from "@/components/panel/dialogo-encuadre"
 import { FotoProducto } from "@/components/panel/foto-producto"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { actualizarProducto, crearProducto, type Resultado } from "@/lib/catalogo/acciones"
-import { comprimirFoto } from "@/lib/catalogo/comprimir-foto"
 import type { Categoria, Producto } from "@/lib/catalogo/consultas"
+import { ENCUADRE_INICIAL, type Encuadre } from "@/lib/catalogo/encuadre"
 import { esquemaProducto, esquemaProductoNuevo, type UnidadVenta } from "@/lib/catalogo/esquemas"
 import { formatearCUP } from "@/lib/formato"
 import { cn } from "@/lib/utils"
@@ -30,9 +31,7 @@ type Valores = {
   unidad_venta: UnidadVenta
   precio_venta: string
   stock_minimo: string
-  unidades_por_paquete: string
   descripcion: string
-  codigo_interno: string
   stock_inicial: string
   costo_inicial: string
 }
@@ -81,9 +80,7 @@ export function FormularioProducto(props: Props) {
       unidad_venta: producto?.unidad_venta ?? "unidad",
       precio_venta: aTexto(producto?.precio_venta),
       stock_minimo: aTexto(producto?.stock_minimo ?? 0),
-      unidades_por_paquete: aTexto(producto?.unidades_por_paquete),
       descripcion: producto?.descripcion ?? "",
-      codigo_interno: producto?.codigo_interno ?? "",
       stock_inicial: "",
       costo_inicial: "",
     },
@@ -93,30 +90,43 @@ export function FormularioProducto(props: Props) {
   const errores = formState.errors
   const [unidad, precio, costoInicial] = useWatch({ control, name: ["unidad_venta", "precio_venta", "costo_inicial"] })
 
-  // Foto: se comprime en el navegador antes de enviarla.
+  // Foto: se encuadra y se comprime en el navegador antes de enviarla.
   const [foto, setFoto] = useState<Blob | null>(null)
   const [vistaPrevia, setVistaPrevia] = useState<string | null>(null)
   const [quitarFoto, setQuitarFoto] = useState(false)
-  const [procesandoFoto, setProcesandoFoto] = useState(false)
   const selectorFoto = useRef<HTMLInputElement>(null)
+  // La foto original y su encuadre se guardan para poder reajustarlo.
+  const [original, setOriginal] = useState<{ foto: FotoOriginal; encuadre: Encuadre } | null>(null)
+  const [encuadrando, setEncuadrando] = useState<{ foto: FotoOriginal; encuadre: Encuadre } | null>(null)
 
   useEffect(() => () => void (vistaPrevia && URL.revokeObjectURL(vistaPrevia)), [vistaPrevia])
+  const urlOriginal = original?.foto.url
+  useEffect(() => () => void (urlOriginal && URL.revokeObjectURL(urlOriginal)), [urlOriginal])
 
-  async function alElegirFoto(archivo: File | undefined) {
+  function alElegirFoto(archivo: File | undefined) {
+    if (selectorFoto.current) selectorFoto.current.value = ""
     if (!archivo) return
-    setProcesandoFoto(true)
     setErrorGeneral(null)
-    try {
-      const comprimida = await comprimirFoto(archivo)
-      setFoto(comprimida)
-      setVistaPrevia(URL.createObjectURL(comprimida))
-      setQuitarFoto(false)
-    } catch {
-      setErrorGeneral("No se pudo leer esa imagen. Prueba con otra foto (JPG o PNG).")
-    } finally {
-      setProcesandoFoto(false)
-      if (selectorFoto.current) selectorFoto.current.value = ""
+    if (!archivo.type.startsWith("image/")) {
+      setErrorGeneral("Ese archivo no es una imagen. Elige una foto (JPG o PNG).")
+      return
     }
+    setEncuadrando({ foto: { archivo, url: URL.createObjectURL(archivo) }, encuadre: ENCUADRE_INICIAL })
+  }
+
+  /** Libera la foto que se estaba encuadrando si no es la que ya estaba elegida. */
+  function cerrarEncuadre() {
+    if (encuadrando && encuadrando.foto !== original?.foto) URL.revokeObjectURL(encuadrando.foto.url)
+    setEncuadrando(null)
+  }
+
+  function alEncuadrar(recorte: Blob, encuadre: Encuadre) {
+    if (!encuadrando) return
+    setFoto(recorte)
+    setVistaPrevia(URL.createObjectURL(recorte))
+    setQuitarFoto(false)
+    setOriginal({ foto: encuadrando.foto, encuadre })
+    setEncuadrando(null)
   }
 
   function enviar(valores: Valores) {
@@ -250,17 +260,9 @@ export function FormularioProducto(props: Props) {
             </p>
           ) : null}
 
-          {unidad === "unidad" ? (
-            <Campo
-              id="paquete"
-              etiqueta="Unidades por paquete"
-              opcional
-              error={errores.unidades_por_paquete?.message}
-              ayuda="Si lo compras en paquetes (por ejemplo, 10 salchichas), podrás registrar las entradas por paquete."
-            >
-              <Input id="paquete" inputMode="numeric" autoComplete="off" className="sm:max-w-48" {...register("unidades_por_paquete")} />
-            </Campo>
-          ) : null}
+          <Campo id="descripcion" etiqueta="Descripción corta" opcional error={errores.descripcion?.message}>
+            <Textarea id="descripcion" rows={2} maxLength={200} {...register("descripcion")} />
+          </Campo>
         </section>
 
         {esNuevo ? (
@@ -286,24 +288,6 @@ export function FormularioProducto(props: Props) {
             </div>
           </section>
         ) : null}
-
-        <section className="tarjeta flex flex-col gap-5 p-5 sm:p-6" aria-labelledby="titulo-extra">
-          <h2 id="titulo-extra" className="text-lg font-semibold text-tinta">
-            Más datos
-          </h2>
-          <Campo id="descripcion" etiqueta="Descripción corta" opcional error={errores.descripcion?.message}>
-            <Textarea id="descripcion" rows={2} maxLength={200} {...register("descripcion")} />
-          </Campo>
-          <Campo
-            id="codigo"
-            etiqueta="Código interno"
-            opcional
-            error={errores.codigo_interno?.message}
-            ayuda="Un código propio de la tienda, si lo usan."
-          >
-            <Input id="codigo" autoComplete="off" maxLength={30} className="sm:max-w-64" {...register("codigo_interno")} />
-          </Campo>
-        </section>
       </div>
 
       <aside className="flex flex-col gap-5">
@@ -326,10 +310,16 @@ export function FormularioProducto(props: Props) {
             onChange={(e) => alElegirFoto(e.target.files?.[0])}
           />
           <div className="flex w-full flex-col gap-2">
-            <Button type="button" variant="outline" disabled={procesandoFoto} onClick={() => selectorFoto.current?.click()}>
-              {procesandoFoto ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />}
+            <Button type="button" variant="outline" onClick={() => selectorFoto.current?.click()}>
+              <ImagePlus className="size-4" aria-hidden />
               {vistaPrevia || fotoActual ? "Cambiar foto" : "Elegir foto"}
             </Button>
+            {vistaPrevia && original ? (
+              <Button type="button" variant="outline" onClick={() => setEncuadrando(original)}>
+                <Crop className="size-4" aria-hidden />
+                Ajustar encuadre
+              </Button>
+            ) : null}
             {vistaPrevia || fotoActual ? (
               <Button
                 type="button"
@@ -338,6 +328,7 @@ export function FormularioProducto(props: Props) {
                 onClick={() => {
                   setFoto(null)
                   setVistaPrevia(null)
+                  setOriginal(null)
                   setQuitarFoto(true)
                 }}
               >
@@ -346,12 +337,21 @@ export function FormularioProducto(props: Props) {
               </Button>
             ) : null}
           </div>
-          <p className="text-center text-sm text-musgo">Se recorta en cuadrado y se reduce sola para que cargue rápido.</p>
+          <p className="text-center text-sm text-musgo">
+            Al elegirla, la encuadras dentro del cuadro: puedes moverla, acercarla o verla entera. Se reduce sola para que cargue
+            rápido.
+          </p>
+          <DialogoEncuadre
+            foto={encuadrando?.foto ?? null}
+            encuadreInicial={encuadrando?.encuadre}
+            onCancelar={cerrarEncuadre}
+            onListo={alEncuadrar}
+          />
         </section>
 
         <div className="flex flex-col gap-3 lg:sticky lg:top-6">
           {errorGeneral ? <AvisoError>{errorGeneral}</AvisoError> : null}
-          <Button type="submit" size="lg" disabled={guardando || procesandoFoto} className="w-full">
+          <Button type="submit" size="lg" disabled={guardando} className="w-full">
             {guardando ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
             {guardando ? "Guardando…" : esNuevo ? "Crear producto" : "Guardar cambios"}
           </Button>

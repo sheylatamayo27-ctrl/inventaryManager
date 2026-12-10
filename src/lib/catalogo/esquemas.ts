@@ -46,7 +46,6 @@ const camposProducto = {
     .max(80, { error: "El nombre puede tener como máximo 80 caracteres." }),
   categoria_id: UUID,
   unidad_venta: z.enum(UNIDADES_VENTA, { error: "Elige si se vende por unidad o por libra." }),
-  unidades_por_paquete: numero("Escribe un número entero.").optional(),
   precio_venta: numero("Escribe el precio de venta.")
     .refine((v) => v > 0, { error: "El precio debe ser mayor que 0." })
     .refine(dosDecimales, { error: "El precio admite como máximo 2 decimales." }),
@@ -54,22 +53,11 @@ const camposProducto = {
     .refine((v) => v >= 0, { error: "No puede ser negativo." })
     .optional(),
   descripcion: z.string().trim().max(200, { error: "Como máximo 200 caracteres." }).optional(),
-  codigo_interno: z.string().trim().max(30, { error: "Como máximo 30 caracteres." }).optional(),
 }
 
-function validarSegunUnidad(
-  datos: { unidad_venta: UnidadVenta; unidades_por_paquete?: number; stock_minimo?: number },
-  ctx: z.RefinementCtx,
-) {
+function validarSegunUnidad(datos: { unidad_venta: UnidadVenta; stock_minimo?: number }, ctx: z.RefinementCtx) {
   if (datos.unidad_venta === "unidad" && datos.stock_minimo !== undefined && !Number.isInteger(datos.stock_minimo)) {
     ctx.addIssue({ code: "custom", path: ["stock_minimo"], message: "En productos por unidad debe ser un número entero." })
-  }
-  if (datos.unidades_por_paquete !== undefined) {
-    if (datos.unidad_venta !== "unidad") {
-      ctx.addIssue({ code: "custom", path: ["unidades_por_paquete"], message: "Solo para productos que se venden por unidad." })
-    } else if (!Number.isInteger(datos.unidades_por_paquete) || datos.unidades_por_paquete < 2) {
-      ctx.addIssue({ code: "custom", path: ["unidades_por_paquete"], message: "Debe ser un número entero de 2 o más." })
-    }
   }
 }
 
@@ -105,11 +93,9 @@ export type DatosProductoNuevo = z.output<typeof esquemaProductoNuevo>
 
 // Abastecimiento ---------------------------------------------------------------
 
-export const MODOS_ABASTECIMIENTO = ["unidades", "paquetes"] as const
-
+/** Cada línea va en la unidad de venta del producto: unidades o libras. */
 export const esquemaLineaAbastecimiento = z.object({
   producto_id: UUID,
-  modo: z.enum(MODOS_ABASTECIMIENTO),
   cantidad: numero("Escribe la cantidad.")
     .refine((v) => v > 0, { error: "Debe ser mayor que 0." })
     .refine(dosDecimales, { error: "Como máximo 2 decimales." }),

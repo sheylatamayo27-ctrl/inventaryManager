@@ -47,9 +47,7 @@ async function Detalle({ params }: Pick<PageProps<"/admin/abastecimientos/[id]">
                   {linea.producto.nombre}
                 </Link>
                 <p className="text-sm text-musgo">
-                  {linea.paquetes
-                    ? `${linea.paquetes} paquetes a ${costo(linea.costo_paquete ?? 0)} = ${formatearCantidad(linea.cantidad, "unidad")}`
-                    : `${formatearCantidad(linea.cantidad, linea.producto.unidad_venta)} a ${costo(linea.costo_unitario)}`}
+                  {`${formatearCantidad(linea.cantidad, linea.producto.unidad_venta)} a ${costo(linea.costo_unitario)}`}
                   {" · "}costo promedio{" "}
                   {linea.costo_promedio_anterior > 0 && linea.costo_promedio_anterior !== linea.costo_promedio_nuevo
                     ? `${costo(linea.costo_promedio_anterior)} → ${costo(linea.costo_promedio_nuevo)}`

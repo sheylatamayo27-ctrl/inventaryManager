@@ -2,6 +2,24 @@
 
 Cada tarea terminada, con qué se hizo y cómo se verificó. Lo más reciente arriba.
 
+## Ajustes de Productos (10/12/2026)
+
+| Tarea | Qué se hizo | Cómo se verificó |
+| --- | --- | --- |
+| Vista en cuadrícula | En Productos, un selector «Lista / Cuadrícula» junto al número de productos. La cuadrícula muestra cada producto en una tarjeta con la foto entera arriba, nombre, categoría, precio y stock (con el aviso de stock bajo y la marca «Inactivo»): 2 columnas en móvil, 3 en tableta, 4 en escritorio y 5 en pantallas anchas. La elección se recuerda en el navegador. Búsqueda y filtros funcionan igual en las dos vistas | Recorrido con Chrome sin ventana: 4 tarjetas, la elección queda guardada y sigue al recargar, sin desborde a 390 px de ancho. Capturas en escritorio y móvil |
+| Encuadre de la foto | Al elegir una foto se abre «Encuadra la foto»: se arrastra para moverla y se acerca o aleja con el deslizador, los botones de lupa, la rueda del ratón, el pellizco o el teclado (flechas, + y −). «Foto entera» la muestra completa (lo que sobra queda en blanco) y «Llenar el cuadro» vuelve a llenarlo. Lo que se ve en el cuadro es exactamente lo que se guarda (WebP de 600 × 600 px como máximo). Tras elegirla, «Ajustar encuadre» permite cambiarlo sin volver a buscar la foto | 7 pruebas de Vitest de la cuenta del encuadre (zoom mínimo y máximo, límites al mover, zoom hacia el dedo, tamaño de salida). Recorrido con una imagen de prueba 2:1: arrastrar 80 px en un cuadro de 300 px movió la foto 26,7 %; «Foto entera» dejó la foto completa con franjas blancas; la foto guardada midió 600 × 600 y coincide con la vista previa: blanco arriba y abajo, y la imagen completa, con las palabras «IZQ» y «DER» de los extremos visibles |
+| Foto entera en la tablet | La tarjeta de producto del POS es 4:3 y recortaba arriba y abajo la foto cuadrada; ahora la muestra entera sobre fondo blanco | Revisión del código; `build` sin errores |
+| Quitar «Unidades por paquete» | Fuera del formulario del producto, de su ficha y de Abastecimiento (las entradas se registran solo en unidades o libras). En la base se borraron `productos.unidades_por_paquete` y `abastecimiento_lineas.paquetes` y `costo_paquete`; `registrar_abastecimiento` ya no acepta `modo` | Migración aplicada; 66 pruebas pgTAP correctas, 3 de ellas nuevas que comprueban que las columnas ya no existen |
+| Quitar «Código interno» y la tarjeta «Más datos» | El código sale del formulario, de la ficha, de la base (`productos.codigo_interno` y su índice único) y de las búsquedas de Productos, Abastecimiento y Salidas, que ahora buscan por nombre. La descripción corta pasa a la tarjeta «Datos del producto» | Migración aplicada; `lint`, tipos, 66 pruebas de Vitest y `build` sin errores |
+
+### Decisiones
+
+- **Paquetes y código, borrados del todo**, a petición del dueño, también de la base. Al aplicar la migración ninguna entrada se había registrado en paquetes y ningún producto tenía código; uno de los dos productos de la tienda tenía configurado el paquete y lo perdió.
+- **Encuadrar en vez de guardar la foto sin recortar.** Las fotos siguen siendo cuadradas, así que encajan igual en la lista, la cuadrícula, la ficha y la tablet; quien la sube decide qué parte se ve, o la deja entera con «Foto entera».
+- **La foto que ya estaba subida no cambia:** se guardó recortada al centro con el sistema anterior. Para encuadrarla de nuevo hay que volver a subirla desde la foto original.
+- **Sin librerías nuevas:** el encuadre es un componente propio (`components/panel/dialogo-encuadre.tsx`) y su cuenta vive aparte en `lib/catalogo/encuadre.ts`, que usan a la vez la vista previa y el lienzo final.
+- **Los registros de auditoría antiguos** que mencionan el código interno o las unidades por paquete se siguen leyendo con su nombre.
+
 ## Fase 4 · Estadísticas (04/12/2026)
 
 | Tarea | Qué se hizo | Cómo se verificó |
