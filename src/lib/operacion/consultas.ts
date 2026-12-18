@@ -203,7 +203,7 @@ export async function obtenerConteo(id: string): Promise<ConteoCompleto | null> 
 
 export type Dependiente = Pick<
   Tabla<"perfiles">,
-  "id" | "nombre" | "usuario" | "activo" | "desactivado_en" | "creado_en" | "version_contrasena"
+  "id" | "nombre" | "usuario" | "activo" | "desactivado_en" | "creado_en" | "version_contrasena" | "foto_path"
 > & { ultimo_acceso: string | null; ventas_mes: number; importe_mes: number }
 
 /** RF-36 · Dependientes con estado, último acceso en una tablet y ventas del mes. */
@@ -213,7 +213,7 @@ export async function listarDependientes(): Promise<Dependiente[]> {
   const perfiles = sinError(
     await supabase
       .from("perfiles")
-      .select("id, nombre, usuario, correo, activo, desactivado_en, creado_en, version_contrasena")
+      .select("id, nombre, usuario, correo, activo, desactivado_en, creado_en, version_contrasena, foto_path")
       .eq("rol", "dependiente")
       .order("activo", { ascending: false })
       .order("nombre"),
@@ -290,22 +290,17 @@ export type Alertas = {
   equiposSinSincronizar: { codigo: string; nombre: string; ultima: string | null }[]
   salidasHoy: { cantidad: number; valor: number }
   ganancia: number | null
-  limiteSalidas: { nombre: string; valor: number }[]
 }
 
 export async function obtenerAlertas(hoy: string): Promise<Alertas> {
   const supabase = await crearClienteServidor()
   const hace24h = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
   const rangoHoy = rangoDeDias(hoy, hoy)
-  const inicioSemana = inicioDelDiaEnTienda(restarDias(hoy, 6))
 
-  const [productos, equipos, configuracion, ventasHoy, salidasSemana, personas, salidasHoy] = await Promise.all([
+  const [productos, equipos, ventasHoy, salidasHoy] = await Promise.all([
     supabase.from("productos").select("stock_actual, stock_minimo").eq("activo", true),
     supabase.from("equipos").select("codigo, nombre, ultima_sincronizacion").eq("activo", true),
-    supabase.from("configuracion").select("limite_salidas_semana").single(),
     supabase.from("ventas").select("id").eq("estado", "completada").gte("ocurrido_en", rangoHoy.desde!).lt("ocurrido_en", rangoHoy.hasta!),
-    supabase.from("salidas").select("usuario_id, cantidad, costo_unitario").eq("estado", "registrada").gte("ocurrido_en", inicioSemana),
-    supabase.from("perfiles").select("id, nombre"),
     salidasDelDia(hoy),
   ])
 
@@ -320,13 +315,6 @@ export async function obtenerAlertas(hoy: string): Promise<Alertas> {
     ganancia = Math.round(lineas.reduce((suma, l) => suma + l.subtotal - l.cantidad * l.costo_unitario, 0) * 100) / 100
   }
 
-  const limite = sinError(configuracion, "configuracion").limite_salidas_semana
-  const nombres = new Map(sinError(personas, "perfiles").map((p) => [p.id, p.nombre]))
-  const porUsuario = new Map<string, number>()
-  for (const s of sinError(salidasSemana, "salidas")) {
-    porUsuario.set(s.usuario_id, (porUsuario.get(s.usuario_id) ?? 0) + s.cantidad * s.costo_unitario)
-  }
-
   return {
     stockBajo: listaProductos.filter((p) => p.stock_minimo > 0 && p.stock_actual >= 0 && p.stock_actual <= p.stock_minimo).length,
     stockNegativo: listaProductos.filter((p) => p.stock_actual < 0).length,
@@ -335,12 +323,6 @@ export async function obtenerAlertas(hoy: string): Promise<Alertas> {
       .map((e) => ({ codigo: e.codigo, nombre: e.nombre, ultima: e.ultima_sincronizacion })),
     salidasHoy,
     ganancia,
-    limiteSalidas:
-      limite > 0
-        ? [...porUsuario]
-            .filter(([, valor]) => valor > limite)
-            .map(([id, valor]) => ({ nombre: nombres.get(id) ?? "Desconocido", valor: Math.round(valor * 100) / 100 }))
-        : [],
   }
 }
 

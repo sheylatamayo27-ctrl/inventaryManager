@@ -38,7 +38,7 @@ async function Detalle({ params }: Pick<PageProps<"/admin/ventas/[id]">, "params
     <>
       <EncabezadoPagina
         titulo={`Venta ${venta.numero}`}
-        descripcion={`${nombre(venta.vendedor_id)} · ${equipo ? `${equipo.codigo} · ${equipo.nombre}` : "—"} · ${formatearMomento(venta.ocurrido_en)}`}
+        descripcion={`${nombre(venta.vendedor_id)} · ${equipo ? `${equipo.codigo} · ${equipo.nombre}` : venta.equipo_id ? "—" : "Panel (admin)"} · ${formatearMomento(venta.ocurrido_en)}`}
         volver={{ href: "/admin/ventas", etiqueta: "Ventas" }}
         acciones={
           venta.estado === "completada" ? (

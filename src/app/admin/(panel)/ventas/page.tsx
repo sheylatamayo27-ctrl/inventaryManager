@@ -121,7 +121,9 @@ async function Lista({ searchParams }: Pick<PageProps<"/admin/ventas">, "searchP
                     <Link href={`/admin/ventas/${venta.id}`} className="font-medium text-tinta after:absolute after:inset-0 group-hover:text-bosque">
                       {venta.numero}
                     </Link>
-                    <span className="block text-sm text-musgo">{codigos.get(venta.equipo_id) ?? "—"}</span>
+                    <span className="block text-sm text-musgo">
+                      {venta.equipo_id ? (codigos.get(venta.equipo_id) ?? "—") : "Panel"}
+                    </span>
                   </td>
                   <td className="px-4 py-3">{nombres.get(venta.vendedor_id) ?? "—"}</td>
                   <td className="px-4 py-3">

@@ -36,9 +36,6 @@ const CAMPOS: Record<string, string> = {
   activa: "estado",
   orden: "orden",
   nombre_tienda: "nombre de la tienda",
-  billetes_rapidos: "billetes rápidos",
-  limite_salidas_semana: "límite semanal de salidas",
-  dias_sin_movimiento: "días sin movimiento",
 }
 
 const IGNORADOS = new Set(["actualizado_en", "nombre_normalizado", "creado_en", "ultima_sincronizacion"])

@@ -140,7 +140,7 @@ export function bd(): BaseLocal {
 
 export type EquipoLocal = { id: string; codigo: string; nombre: string }
 export type CredencialesEquipo = { correo: string; contrasena: string }
-export type ConfiguracionLocal = { nombre_tienda: string; billetes_rapidos: number[] }
+export type ConfiguracionLocal = { nombre_tienda: string }
 
 export type MetaTipada = {
   equipo: EquipoLocal

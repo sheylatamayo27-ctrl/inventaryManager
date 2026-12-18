@@ -1,19 +1,24 @@
 "use client"
 
-import { Eye, EyeOff, KeyRound, Loader2, Pencil, Plus, UserRound, Users } from "lucide-react"
-import { useState, useTransition, type ReactNode } from "react"
+import { Camera, Crop, Eye, EyeOff, ImagePlus, KeyRound, Loader2, Pencil, Plus, Trash2, UserRound, Users } from "lucide-react"
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react"
 import { toast } from "sonner"
 
 import { AvisoError, Campo } from "@/components/panel/campo"
+import { DialogoEncuadre, type FotoOriginal } from "@/components/panel/dialogo-encuadre"
+import { FotoProducto } from "@/components/panel/foto-producto"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { ENCUADRE_INICIAL, type Encuadre } from "@/lib/catalogo/encuadre"
 import { formatearCUP, formatearMomento } from "@/lib/formato"
 import {
   cambiarContrasenaDependiente,
   cambiarEstadoDependiente,
+  cambiarFotoDependiente,
   crearDependiente,
+  eliminarDependiente,
   renombrarDependiente,
 } from "@/lib/operacion/acciones"
 import type { Dependiente } from "@/lib/operacion/consultas"
@@ -23,7 +28,9 @@ type Dialogo =
   | { tipo: "nuevo" }
   | { tipo: "nombre"; dependiente: Dependiente }
   | { tipo: "contrasena"; dependiente: Dependiente }
+  | { tipo: "foto"; dependiente: Dependiente }
   | { tipo: "desactivar"; dependiente: Dependiente }
+  | { tipo: "eliminar"; dependiente: Dependiente }
   | { tipo: "creado"; usuario: string; contrasena: string; nombre: string }
   | null
 
@@ -61,9 +68,32 @@ export function GestorDependientes({ dependientes }: { dependientes: Dependiente
         <ul className="tarjeta divide-y divide-linea">
           {dependientes.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4 sm:px-5">
-              <span className={cn("grid size-11 shrink-0 place-items-center rounded-full", d.activo ? "bg-brote text-hoja" : "bg-muted text-musgo")} aria-hidden>
-                <UserRound className="size-5" />
-              </span>
+              {/* El propio círculo es el botón: al pulsarlo se cambia o se ve la foto. */}
+              <button
+                type="button"
+                onClick={() => setDialogo({ tipo: "foto", dependiente: d })}
+                aria-label={d.foto_path ? `Ver o cambiar la foto de ${d.nombre}` : `Añadir una foto a ${d.nombre}`}
+                title={d.foto_path ? `Ver o cambiar la foto de ${d.nombre}` : `Añadir una foto a ${d.nombre}`}
+                className="group/foto relative size-11 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-bosque focus-visible:ring-offset-2"
+              >
+                {d.foto_path ? (
+                  <FotoProducto
+                    ruta={d.foto_path}
+                    nombre={d.nombre}
+                    className={cn("size-11 rounded-full", d.activo ? "" : "opacity-60 grayscale")}
+                  />
+                ) : (
+                  <span className={cn("grid size-11 place-items-center rounded-full", d.activo ? "bg-brote text-hoja" : "bg-muted text-musgo")} aria-hidden>
+                    <UserRound className="size-5" />
+                  </span>
+                )}
+                <span
+                  aria-hidden
+                  className="absolute inset-0 grid place-items-center rounded-full bg-tinta/55 text-white opacity-0 transition-opacity group-hover/foto:opacity-100 group-focus-visible/foto:opacity-100"
+                >
+                  <Camera className="size-4" />
+                </span>
+              </button>
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 font-medium text-tinta">
                   {d.nombre}
@@ -80,7 +110,7 @@ export function GestorDependientes({ dependientes }: { dependientes: Dependiente
                   {d.ventas_mes} {d.ventas_mes === 1 ? "venta" : "ventas"} este mes
                 </p>
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <Button variant="ghost" size="sm" onClick={() => setDialogo({ tipo: "nombre", dependiente: d })}>
                   <Pencil className="size-4" aria-hidden />
                   Nombre
@@ -98,6 +128,17 @@ export function GestorDependientes({ dependientes }: { dependientes: Dependiente
                     Activar
                   </Button>
                 )}
+                {/* Eliminar por completo: se pide confirmación, como en Categorías. */}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Eliminar a ${d.nombre}`}
+                  title={`Eliminar a ${d.nombre}`}
+                  onClick={() => setDialogo({ tipo: "eliminar", dependiente: d })}
+                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </Button>
               </div>
             </li>
           ))}
@@ -128,7 +169,9 @@ export function GestorDependientes({ dependientes }: { dependientes: Dependiente
       ) : null}
       {dialogo?.tipo === "nombre" ? <DialogoNombre dependiente={dialogo.dependiente} onCerrar={() => setDialogo(null)} /> : null}
       {dialogo?.tipo === "contrasena" ? <DialogoContrasena dependiente={dialogo.dependiente} onCerrar={() => setDialogo(null)} /> : null}
+      {dialogo?.tipo === "foto" ? <DialogoFoto dependiente={dialogo.dependiente} onCerrar={() => setDialogo(null)} /> : null}
       {dialogo?.tipo === "desactivar" ? <DialogoDesactivar dependiente={dialogo.dependiente} onCerrar={() => setDialogo(null)} /> : null}
+      {dialogo?.tipo === "eliminar" ? <DialogoEliminar dependiente={dialogo.dependiente} onCerrar={() => setDialogo(null)} /> : null}
     </div>
   )
 }
@@ -322,6 +365,175 @@ function DialogoDesactivar({ dependiente, onCerrar }: { dependiente: Dependiente
         >
           {pendiente ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
           Desactivar
+        </Button>
+      </DialogFooter>
+    </DialogoBase>
+  )
+}
+
+/** Foto de perfil: se elige, se encuadra en cuadrado y se comprime antes de subirla. */
+function DialogoFoto({ dependiente, onCerrar }: { dependiente: Dependiente; onCerrar: () => void }) {
+  const [pendiente, iniciar] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  const [foto, setFoto] = useState<Blob | null>(null)
+  const [vistaPrevia, setVistaPrevia] = useState<string | null>(null)
+  const [quitarFoto, setQuitarFoto] = useState(false)
+  const selectorFoto = useRef<HTMLInputElement>(null)
+  const [original, setOriginal] = useState<{ foto: FotoOriginal; encuadre: Encuadre } | null>(null)
+  const [encuadrando, setEncuadrando] = useState<{ foto: FotoOriginal; encuadre: Encuadre } | null>(null)
+
+  useEffect(() => () => void (vistaPrevia && URL.revokeObjectURL(vistaPrevia)), [vistaPrevia])
+  const urlOriginal = original?.foto.url
+  useEffect(() => () => void (urlOriginal && URL.revokeObjectURL(urlOriginal)), [urlOriginal])
+
+  function alElegirFoto(archivo: File | undefined) {
+    if (selectorFoto.current) selectorFoto.current.value = ""
+    if (!archivo) return
+    setError(null)
+    if (!archivo.type.startsWith("image/")) {
+      setError("Ese archivo no es una imagen. Elige una foto (JPG o PNG).")
+      return
+    }
+    setEncuadrando({ foto: { archivo, url: URL.createObjectURL(archivo) }, encuadre: ENCUADRE_INICIAL })
+  }
+
+  function cerrarEncuadre() {
+    if (encuadrando && encuadrando.foto !== original?.foto) URL.revokeObjectURL(encuadrando.foto.url)
+    setEncuadrando(null)
+  }
+
+  function alEncuadrar(recorte: Blob, encuadre: Encuadre) {
+    if (!encuadrando) return
+    setFoto(recorte)
+    setVistaPrevia(URL.createObjectURL(recorte))
+    setQuitarFoto(false)
+    setOriginal({ foto: encuadrando.foto, encuadre })
+    setEncuadrando(null)
+  }
+
+  const hayFoto = vistaPrevia || (!quitarFoto && dependiente.foto_path)
+  const sinCambios = !foto && !(quitarFoto && dependiente.foto_path)
+
+  function guardar() {
+    setError(null)
+    iniciar(async () => {
+      const datos = new FormData()
+      if (foto) datos.set("foto", new File([foto], "foto.webp", { type: "image/webp" }))
+      if (quitarFoto) datos.set("quitar_foto", "1")
+      const resultado = await cambiarFotoDependiente(dependiente.id, datos)
+      if (!resultado.ok) return setError(resultado.error)
+      toast.success("Foto actualizada")
+      onCerrar()
+    })
+  }
+
+  return (
+    <DialogoBase
+      titulo={`Foto de ${dependiente.nombre}`}
+      descripcion="Se encuadra en un cuadrado y se reduce sola para que cargue rápido."
+      onCerrar={() => !pendiente && onCerrar()}
+    >
+      <div className="flex flex-col items-center gap-4">
+        {vistaPrevia ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={vistaPrevia} alt="Vista previa de la foto" className="size-36 rounded-full border border-linea object-cover" />
+        ) : !quitarFoto && dependiente.foto_path ? (
+          <FotoProducto ruta={dependiente.foto_path} nombre={dependiente.nombre} className="size-36 rounded-full" />
+        ) : (
+          <span className="grid size-36 place-items-center rounded-full bg-muted text-musgo" aria-hidden>
+            <UserRound className="size-12" />
+          </span>
+        )}
+        <input
+          ref={selectorFoto}
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          onChange={(e) => alElegirFoto(e.target.files?.[0])}
+        />
+        <div className="flex w-full flex-col gap-2">
+          <Button type="button" variant="outline" onClick={() => selectorFoto.current?.click()}>
+            <ImagePlus className="size-4" aria-hidden />
+            {hayFoto ? "Cambiar foto" : "Elegir foto"}
+          </Button>
+          {vistaPrevia && original ? (
+            <Button type="button" variant="outline" onClick={() => setEncuadrando(original)}>
+              <Crop className="size-4" aria-hidden />
+              Ajustar encuadre
+            </Button>
+          ) : null}
+          {hayFoto ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-musgo"
+              onClick={() => {
+                setFoto(null)
+                setVistaPrevia(null)
+                setOriginal(null)
+                setQuitarFoto(true)
+              }}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              Quitar foto
+            </Button>
+          ) : null}
+        </div>
+      </div>
+      {error ? <AvisoError>{error}</AvisoError> : null}
+      <DialogFooter>
+        <Button variant="ghost" onClick={onCerrar} disabled={pendiente}>
+          Cancelar
+        </Button>
+        <Button onClick={guardar} disabled={pendiente || sinCambios}>
+          {pendiente ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+          Guardar
+        </Button>
+      </DialogFooter>
+      <DialogoEncuadre
+        foto={encuadrando?.foto ?? null}
+        encuadreInicial={encuadrando?.encuadre}
+        onCancelar={cerrarEncuadre}
+        onListo={alEncuadrar}
+      />
+    </DialogoBase>
+  )
+}
+
+/** RN-36 · Eliminar por completo. Si tiene ventas, la base lo impide y el aviso propone desactivarlo. */
+function DialogoEliminar({ dependiente, onCerrar }: { dependiente: Dependiente; onCerrar: () => void }) {
+  const [error, setError] = useState<string | null>(null)
+  const [pendiente, iniciar] = useTransition()
+  return (
+    <DialogoBase titulo={`¿Eliminar a ${dependiente.nombre}?`} onCerrar={() => !pendiente && onCerrar()}>
+      <p className="text-base text-musgo">
+        Se borra por completo: su cuenta, su foto y su historial de accesos. No podrá entrar en ninguna tablet y no quedará
+        rastro de él. Esto no se puede deshacer.
+      </p>
+      <p className="text-sm text-musgo">
+        Si tiene ventas registradas no se puede eliminar, porque esos datos se conservan. En ese caso, desactívalo.
+      </p>
+      {error ? <AvisoError>{error}</AvisoError> : null}
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onCerrar} disabled={pendiente}>
+          Cancelar
+        </Button>
+        <Button
+          type="button"
+          className="gap-2 bg-destructive text-white hover:bg-destructive/90"
+          disabled={pendiente}
+          onClick={() =>
+            iniciar(async () => {
+              setError(null)
+              const resultado = await eliminarDependiente(dependiente.id)
+              if (!resultado.ok) return setError(resultado.error)
+              toast.success(`${dependiente.nombre} eliminado`)
+              onCerrar()
+            })
+          }
+        >
+          {pendiente ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}
+          Eliminar
         </Button>
       </DialogFooter>
     </DialogoBase>

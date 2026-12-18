@@ -119,14 +119,6 @@ function Avisos({ alertas }: { alertas: Alertas }) {
       texto: `${equipo.nombre} (${equipo.codigo}) ${equipo.ultima ? `no sincroniza desde el ${formatearMomento(equipo.ultima)}` : "nunca ha sincronizado"}: puede tener ventas sin subir.`,
     })
   }
-  for (const persona of alertas.limiteSalidas) {
-    avisos.push({
-      icono: PackageMinus,
-      tono: "aviso",
-      href: "/admin/salidas",
-      texto: `${persona.nombre} lleva ${formatearCUP(persona.valor)} en salidas esta semana, por encima del límite.`,
-    })
-  }
   if (alertas.salidasHoy.cantidad > 0) {
     avisos.push({
       icono: PackageMinus,

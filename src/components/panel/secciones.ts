@@ -8,6 +8,7 @@ import {
   ReceiptText,
   History,
   Settings,
+  ShoppingCart,
   Tags,
   Users,
   type LucideIcon,
@@ -29,6 +30,7 @@ export const GRUPOS_DEL_PANEL: GrupoSecciones[] = [
     titulo: "Día a día",
     secciones: [
       { etiqueta: "Inicio", icono: House, ruta: "/admin" },
+      { etiqueta: "Vender", icono: ShoppingCart, ruta: "/admin/vender" },
       { etiqueta: "Ventas", icono: ReceiptText, ruta: "/admin/ventas" },
       { etiqueta: "Resumen del día", icono: CalendarCheck, ruta: "/admin/resumen-dia" },
       { etiqueta: "Salidas", icono: PackageMinus, ruta: "/admin/salidas" },

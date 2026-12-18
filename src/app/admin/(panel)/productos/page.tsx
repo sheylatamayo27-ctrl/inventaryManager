@@ -1,6 +1,5 @@
 import { Plus, Truck } from "lucide-react"
 import type { Metadata } from "next"
-import Link from "next/link"
 import { Suspense } from "react"
 
 import { CargandoPagina, ContenedorPagina, EncabezadoPagina } from "@/components/panel/encabezado-pagina"
@@ -8,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { listarCategorias, listarProductos, proveedoresUsados } from "@/lib/catalogo/consultas"
 import { fechaTienda } from "@/lib/formato"
 import { DialogoAbastecer } from "./dialogo-abastecer"
+import { DialogoNuevoProducto } from "./dialogo-nuevo-producto"
 import { ListaProductos } from "./lista-productos"
 
 export const metadata: Metadata = { title: "Productos" }
@@ -22,7 +22,7 @@ export default function PaginaProductos({ searchParams }: PageProps<"/admin/prod
           <>
             <Suspense
               fallback={
-                <Button variant="outline" size="lg" disabled>
+                <Button variant="secondary" size="lg" disabled>
                   <Truck className="size-4" aria-hidden />
                   Abastecer
                 </Button>
@@ -30,12 +30,16 @@ export default function PaginaProductos({ searchParams }: PageProps<"/admin/prod
             >
               <Abastecer searchParams={searchParams} />
             </Suspense>
-            <Button asChild size="lg">
-              <Link href="/admin/productos/nuevo">
-                <Plus className="size-4" aria-hidden />
-                Nuevo producto
-              </Link>
-            </Button>
+            <Suspense
+              fallback={
+                <Button size="lg" disabled>
+                  <Plus className="size-4" aria-hidden />
+                  Nuevo producto
+                </Button>
+              }
+            >
+              <NuevoProducto />
+            </Suspense>
           </>
         }
       />
@@ -57,6 +61,12 @@ async function Abastecer({ searchParams }: Pick<PageProps<"/admin/productos">, "
       abrirAlCargar={abastecer === "1"}
     />
   )
+}
+
+/** Botón «Nuevo producto»: abre el modal de alta con las categorías activas cargadas. */
+async function NuevoProducto() {
+  const categorias = await listarCategorias()
+  return <DialogoNuevoProducto categorias={categorias.filter((c) => c.activa)} />
 }
 
 async function Contenido({ searchParams }: Pick<PageProps<"/admin/productos">, "searchParams">) {

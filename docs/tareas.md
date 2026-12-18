@@ -2,6 +2,13 @@
 
 Cada tarea terminada, con qué se hizo y cómo se verificó. Lo más reciente arriba.
 
+## Vender desde el panel (17/12/2026)
+
+| Tarea | Qué se hizo | Cómo se verificó |
+| --- | --- | --- |
+| Pantalla «Vender» en el panel | Nueva sección `/admin/vender` (en «Día a día», icono de carrito): catálogo con buscador y filtro por categoría a la izquierda y la orden a la derecha. Un toque añade los productos por unidad; los de libra piden el peso. La orden permite +/−, cambiar el peso y quitar líneas; «Cobrar» abre un modal con el total, «Recibido exacto»/vuelto y «Confirmar venta». Responsive (dos columnas en PC, una en móvil) | Build, lint y typecheck en verde |
+| Venta del admin en la base | Migración `20261217000200_ventas_mostrador.sql`, aplicada: `ventas.equipo_id` opcional, numeración `M-` y RPC `registrar_venta_mostrador` (solo admin) que calcula precio/costo con el catálogo, descuenta stock como el POS, la firma a nombre del admin y es idempotente por `id`. Acción de servidor `registrarVentaMostrador`. La venta entra en estadísticas, ganancia, kardex, auditoría y la lista de ventas (marcada como «Panel») | RPC, secuencia y `equipo_id` nullable confirmados en el proyecto; función análoga a `registrar_venta` (probada) |
+
 ## Eliminar categorías (10/12/2026)
 
 | Tarea | Qué se hizo | Cómo se verificó |
@@ -80,7 +87,7 @@ Cada tarea terminada, con qué se hizo y cómo se verificó. Lo más reciente ar
 | Conteos | Conteo de toda la tienda o de una categoría, a ciegas (sin ver el stock del sistema), guardado al pasar de un producto a otro. Revisión de diferencias con su valor al costo; confirmar o cancelar | Recorrido: 18 u en el sistema, 17 contadas → ajuste de −1 u (−100,00 CUP) |
 | Ajuste suelto | Botón «Ajustar stock» en la ficha del producto: cantidad real y motivo | Recorrido: galletas de 0 a 10 u |
 | Dependientes | Alta (nombre, usuario corto y contraseña, que se muestra una vez para dársela), cambio de nombre y de contraseña, activar y desactivar. Último acceso en una tablet y ventas del mes | Recorrido; al desactivar a la dependienta, la tablet cerró su sesión al sincronizar |
-| Configuración | Nombre de la tienda, billetes rápidos, límite semanal de salidas y días para «sin movimiento». Tablets con su última sincronización y «Dar de baja». Cambio de la contraseña del admin pidiendo la actual | Recorrido: la tablet mostró el nombre nuevo; la tablet dada de baja dejó de vender; contraseña cambiada y restaurada |
+| Configuración | Nombre de la tienda. Tablets con su última sincronización y «Dar de baja». Cambio de la contraseña del admin pidiendo la actual | Recorrido: la tablet mostró el nombre nuevo; la tablet dada de baja dejó de vender; contraseña cambiada y restaurada |
 | Auditoría | Cada cambio importante en una frase («Anuló la venta T1-0002 (330 CUP)»), con quién y cuándo; filtros por fecha, persona y tipo | 4 pruebas de Vitest; recorrido |
 | Avisos del inicio | Ganancia de hoy, stock negativo, stock bajo, tablets sin sincronizar en 24 horas, salidas por encima del límite semanal y salidas del día, cada uno enlazado a su pantalla | Recorrido |
 | Base de datos | `crear_dependiente`, `renombrar_dependiente`, `cambiar_contrasena_dependiente`, `cambiar_estado_dependiente` y `dar_de_baja_equipo`, solo para el admin | 9 pruebas pgTAP nuevas (55 en total) |
@@ -101,7 +108,7 @@ Cada tarea terminada, con qué se hizo y cómo se verificó. Lo más reciente ar
 | Entrar a vender | «Usuario o correo» y contraseña. Con internet se comprueba en el servidor y se guarda una huella bcrypt; sin internet se compara con la huella. 5 fallos bloquean 5 minutos, con y sin conexión | Recorrido: contraseña mala, entrada con internet, salida y entrada sin internet |
 | Inicio del mostrador | Saludo, lo vendido hoy y tres botones grandes: Nueva venta, Ventas de hoy y Registrar salida. Arriba, la conexión y «Cambiar de usuario» | Capturas en horizontal |
 | Nueva venta | Buscador, categorías y productos a la izquierda; orden con total siempre visible a la derecha (barra fija abajo en vertical). Por unidad, un toque suma 1; por libra, teclado para el peso con el subtotal. Sin stock, en gris con conexión; aviso «Quedan n» en la línea | Recorrido: 2 refrescos + 2,35 lb de arroz = 582,00 CUP, igual que la base |
-| Cobrar | Resumen, total grande, recibido opcional con billetes rápidos y vuelto. Al confirmar: «Venta T1-0001 guardada» y la pantalla queda vacía para la siguiente | Recorrido: 1000 CUP recibidos, vuelto 418,00 CUP |
+| Cobrar | Resumen, total grande, recibido opcional («Recibido exacto» o teclado) y vuelto. Al confirmar: «Venta T1-0001 guardada» y la pantalla queda vacía para la siguiente | Recorrido: 1000 CUP recibidos, vuelto 418,00 CUP |
 | Ventas de hoy | Total del día y lista con hora, número, total y estado (guardada en la tablet, sincronizada, con error, anulada); detalle al tocar una | Recorrido con y sin conexión |
 | Registrar salida | Producto, cantidad con teclado, motivo con botones grandes y nota (obligatoria con «Otro») | Recorrido sin conexión |
 | Base local | Dexie (IndexedDB): productos, categorías, usuarios, ventas, salidas, cola y metadatos. La venta y su operación de subida se guardan en la misma transacción | Recarga de la página sin internet: todo sigue ahí |

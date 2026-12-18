@@ -8,7 +8,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(69);
+select plan(76);
 
 -- Datos de prueba --------------------------------------------------------------
 
@@ -281,6 +281,27 @@ select results_eq(
        from public.perfiles p join auth.users u on u.id = p.id where p.usuario = 'pedro' $$,
   $$ values ('Pedro Gómez'::text, 'pedro@tienda.local'::text, 2, false, true, true) $$,
   'La nueva contraseña sube la versión y desactivar deja la fecha de baja');
+
+-- RN-36 · Un dependiente desactivado no puede entrar (pedro quedó desactivado arriba).
+select pg_temp.como('00000000-0000-4000-8000-0000000000e1');
+select is(public.verificar_credenciales('pedro@tienda.local', 'nueva-clave') ->> 'error', 'CREDENCIALES_INVALIDAS',
+  'Un dependiente desactivado no puede entrar aunque la contraseña sea correcta');
+
+-- RF-37 · Foto de perfil y eliminación completa.
+select pg_temp.como('00000000-0000-4000-8000-00000000000a');
+select lives_ok($$ select public.cambiar_foto_dependiente((select id from public.perfiles where usuario = 'pedro'), 'pedro.webp') $$,
+  'El admin pone una foto de perfil al dependiente');
+select is((select foto_path from public.perfiles where usuario = 'pedro'), 'pedro.webp',
+  'La foto queda guardada en el perfil');
+select throws_ok($$ select public.eliminar_dependiente('00000000-0000-4000-8000-00000000000d') $$,
+  'P0001', 'DEPENDIENTE_CON_ACTIVIDAD', 'No se puede eliminar a un dependiente que ya vendió');
+select lives_ok($$ select public.eliminar_dependiente((select id from public.perfiles where usuario = 'pedro')) $$,
+  'El admin elimina por completo a un dependiente sin actividad');
+reset role;
+select is((select count(*) from public.perfiles where usuario = 'pedro'), 0::bigint,
+  'El perfil del dependiente eliminado desaparece');
+select is((select count(*) from auth.users where email = 'pedro@tienda.local'), 0::bigint,
+  'La cuenta de Auth del dependiente eliminado desaparece, sin dejar rastro');
 
 select pg_temp.como('00000000-0000-4000-8000-00000000000a');
 select lives_ok($$ select public.dar_de_baja_equipo((select id from public.equipos where codigo = 'T2')) $$,

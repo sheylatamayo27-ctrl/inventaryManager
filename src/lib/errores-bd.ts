@@ -39,6 +39,8 @@ const MENSAJES_RPC: Record<string, string> = {
   USUARIO_EN_USO: "Ya hay alguien con ese usuario. Elige otro.",
   CONTRASENA_CORTA: "La contraseña debe tener al menos 6 caracteres.",
   DEPENDIENTE_NO_EXISTE: "Ese dependiente no existe. Recarga la página.",
+  DEPENDIENTE_CON_ACTIVIDAD:
+    "No se puede eliminar: tiene ventas u otros registros a su nombre, que se conservan. Desactívalo para que no pueda entrar.",
   EQUIPO_NO_EXISTE: "Esa tablet no existe o ya estaba dada de baja.",
 }
 
@@ -50,7 +52,6 @@ const MENSAJES_RESTRICCION: Record<string, string> = {
   conteos_categoria_id_fkey:
     "No se puede borrar la categoría porque se usó en un conteo físico y ese registro se conserva. Desactívala en su lugar.",
   configuracion_nombre_tienda_check: "El nombre de la tienda debe tener de 2 a 60 caracteres.",
-  configuracion_billetes_rapidos_check: "Pon entre 1 y 8 billetes rápidos.",
   notas_dia_nota_check: "La nota debe tener de 1 a 500 caracteres.",
   conteo_lineas_cantidad_contada_check: "La cantidad contada no puede ser negativa.",
 }

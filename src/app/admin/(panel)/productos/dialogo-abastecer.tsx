@@ -199,7 +199,7 @@ export function DialogoAbastecer({
   return (
     <Dialog open={abierto} onOpenChange={(valor) => (valor ? setAbierto(true) : pedirCierre())}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="lg">
+        <Button variant="secondary" size="lg">
           <Truck className="size-4" aria-hidden />
           Abastecer
         </Button>

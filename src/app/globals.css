@@ -122,6 +122,12 @@
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "tnum" 1;
   }
+  /* Tailwind v4 ya no pone el cursor de mano en los botones; se lo devolvemos a
+     todo lo clicable (salvo lo deshabilitado) para que el hover dé feedback. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
   h1,
   h2,
   h3 {

@@ -25,8 +25,8 @@ const TODAS = "todas"
 // Vista (lista o cuadrícula): se recuerda en este navegador ------------------------
 
 const VISTAS = [
-  { valor: "lista", etiqueta: "Lista", Icono: List },
   { valor: "cuadricula", etiqueta: "Cuadrícula", Icono: LayoutGrid },
+  { valor: "lista", etiqueta: "Lista", Icono: List },
 ] as const
 type Vista = (typeof VISTAS)[number]["valor"]
 const CLAVE_VISTA = "panel.productos.vista"
@@ -43,9 +43,9 @@ function suscribirVista(avisar: () => void) {
 
 function leerVista(): Vista {
   try {
-    return localStorage.getItem(CLAVE_VISTA) === "cuadricula" ? "cuadricula" : "lista"
+    return localStorage.getItem(CLAVE_VISTA) === "lista" ? "lista" : "cuadricula"
   } catch {
-    return "lista"
+    return "cuadricula"
   }
 }
 
@@ -90,7 +90,7 @@ export function ListaProductos({
   const [filtro, setFiltro] = useState<Filtro>(filtroInicial)
   const busquedaDiferida = useDeferredValue(busqueda)
   // En el servidor no hay localStorage: se pinta la lista y, al hidratar, la preferida.
-  const vista = useSyncExternalStore(suscribirVista, leerVista, () => "lista" as Vista)
+  const vista = useSyncExternalStore(suscribirVista, leerVista, () => "cuadricula" as Vista)
 
   const nombreCategoria = useMemo(() => new Map(categorias.map((c) => [c.id, c.nombre])), [categorias])
 

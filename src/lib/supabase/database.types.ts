@@ -80,23 +80,17 @@ export type Database = {
       configuracion: {
         Row: {
           actualizado_en: string
-          billetes_rapidos: number[]
           dias_cobertura_alerta: number
           dias_reposicion: number
-          dias_sin_movimiento: number
           id: boolean
-          limite_salidas_semana: number
           logo_path: string | null
           nombre_tienda: string
           peso_maximo_aviso: number
         }
         Insert: never
         Update: {
-          billetes_rapidos?: number[]
           dias_cobertura_alerta?: number
           dias_reposicion?: number
-          dias_sin_movimiento?: number
-          limite_salidas_semana?: number
           logo_path?: string | null
           nombre_tienda?: string
           peso_maximo_aviso?: number
@@ -223,6 +217,7 @@ export type Database = {
           correo: string
           creado_en: string
           desactivado_en: string | null
+          foto_path: string | null
           id: string
           nombre: string
           rol: Database["public"]["Enums"]["rol_usuario"]
@@ -313,7 +308,7 @@ export type Database = {
         Row: {
           anulada_en: string | null
           anulada_por: string | null
-          equipo_id: string
+          equipo_id: string | null
           estado: Database["public"]["Enums"]["estado_venta"]
           id: string
           motivo_anulacion: string | null
@@ -339,7 +334,9 @@ export type Database = {
       confirmar_conteo: { Args: { p_conteo_id: string }; Returns: Json }
       cambiar_contrasena_dependiente: { Args: { p_contrasena: string; p_id: string }; Returns: undefined }
       cambiar_estado_dependiente: { Args: { p_activo: boolean; p_id: string }; Returns: undefined }
+      cambiar_foto_dependiente: { Args: { p_foto_path: string | null; p_id: string }; Returns: undefined }
       crear_dependiente: { Args: { p_contrasena: string; p_nombre: string; p_usuario: string }; Returns: Json }
+      eliminar_dependiente: { Args: { p_id: string }; Returns: undefined }
       crear_producto: { Args: { p_producto: Json }; Returns: Json }
       dar_de_baja_equipo: { Args: { p_id: string }; Returns: undefined }
       estadisticas: { Args: { p_desde: string; p_hasta: string }; Returns: Json }
@@ -352,6 +349,7 @@ export type Database = {
         Returns: { nombre: string; producto_id: string; stock_actual: number; stock_kardex: number }[]
       }
       registrar_abastecimiento: { Args: { p_abastecimiento: Json }; Returns: Json }
+      registrar_venta_mostrador: { Args: { p_venta: Json }; Returns: Json }
       registrar_ajuste: {
         Args: { p_cantidad_real: number; p_motivo: string; p_producto_id: string }
         Returns: Json

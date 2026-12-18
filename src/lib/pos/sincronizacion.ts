@@ -124,12 +124,14 @@ async function subirCola(supabase: ClienteEquipo): Promise<{ estado: "ok" | "red
 type Cambios = {
   servidor_ahora: string
   equipo: { id: string; codigo: string; nombre: string } | null
-  configuracion: { nombre_tienda: string; billetes_rapidos: number[] } | null
+  configuracion: { nombre_tienda: string } | null
   categorias: CategoriaLocal[]
   /** Id de las categorías borradas en el panel desde la última descarga (RF-24). */
   categorias_borradas?: string[]
   productos: ProductoLocal[]
   usuarios: Omit<UsuarioLocal, "huella" | "version_huella">[]
+  /** Id de los dependientes eliminados en el panel desde la última descarga (RF-37). */
+  usuarios_borrados?: string[]
   ventas_anuladas: { id: string; motivo: string; anulada_en: string }[]
 }
 
@@ -167,16 +169,20 @@ async function descargarCambios(supabase: ClienteEquipo): Promise<"ok" | "red" |
       if (sesion === usuario.id && (!usuario.activo || !conservarHuella)) await guardarMeta("sesion", null)
     }
 
+    // Dependientes eliminados: se quitan de la base local y, si era el que tenía
+    // la sesión abierta, se cierra (ya no podrá entrar en esta tablet).
+    if (cambios.usuarios_borrados?.length) {
+      await base.usuarios.bulkDelete(cambios.usuarios_borrados)
+      if (sesion && cambios.usuarios_borrados.includes(sesion)) await guardarMeta("sesion", null)
+    }
+
     for (const anulada of cambios.ventas_anuladas) {
       await base.ventas.update(anulada.id, { estado: "anulada", motivo_anulacion: anulada.motivo })
     }
 
     if (cambios.equipo) await guardarMeta("equipo", cambios.equipo)
     if (cambios.configuracion) {
-      await guardarMeta("configuracion", {
-        nombre_tienda: cambios.configuracion.nombre_tienda,
-        billetes_rapidos: cambios.configuracion.billetes_rapidos,
-      })
+      await guardarMeta("configuracion", { nombre_tienda: cambios.configuracion.nombre_tienda })
     }
     await guardarMeta("desfase_reloj", new Date(cambios.servidor_ahora).getTime() - Date.now())
     await guardarMeta("ultima_descarga", cambios.servidor_ahora)

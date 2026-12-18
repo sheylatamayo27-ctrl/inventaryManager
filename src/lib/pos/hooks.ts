@@ -32,7 +32,7 @@ export function useEstadoTablet(): EstadoTablet {
 }
 
 export function useConfiguracion() {
-  return useLiveQuery(() => leerMeta("configuracion")) ?? { nombre_tienda: "Mi tienda", billetes_rapidos: [100, 200, 500, 1000] }
+  return useLiveQuery(() => leerMeta("configuracion")) ?? { nombre_tienda: "Mi tienda" }
 }
 
 /**

@@ -6,7 +6,6 @@ import { toast } from "sonner"
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { formatearCantidad, formatearCUP } from "@/lib/formato"
-import { useConfiguracion } from "@/lib/pos/hooks"
 import { guardarVenta } from "@/lib/pos/operaciones"
 import { subtotal, vuelto, type LineaOrden } from "@/lib/pos/venta"
 import { cn } from "@/lib/utils"
@@ -14,8 +13,8 @@ import type { SesionPos } from "./barra-pos"
 import { TecladoNumerico } from "./teclado-numerico"
 
 /**
- * RF-10 / RF-11 · Cobrar: total, lo recibido (opcional) con billetes rápidos,
- * el vuelto y el resumen antes de guardar, porque la venta no se puede anular
+ * RF-10 / RF-11 · Cobrar: total, lo recibido (opcional) con «Recibido exacto» o
+ * el teclado, el vuelto y el resumen antes de guardar, porque la venta no se puede anular
  * desde la tablet. Al confirmar, la pantalla queda lista para la siguiente.
  */
 export function DialogoCobrar({
@@ -33,7 +32,6 @@ export function DialogoCobrar({
   sesion: SesionPos
   onVendida: () => void
 }) {
-  const { billetes_rapidos } = useConfiguracion()
   const [recibido, setRecibido] = useState("")
   const [guardando, setGuardando] = useState(false)
 
@@ -107,25 +105,13 @@ export function DialogoCobrar({
                 ) : null}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => setRecibido(String(total).replace(".", ","))}
-                className="h-12 rounded-xl border border-bosque bg-brote font-semibold text-hoja"
-              >
-                Exacto
-              </button>
-              {billetes_rapidos.slice(0, 5).map((billete) => (
-                  <button
-                    key={billete}
-                    type="button"
-                    onClick={() => setRecibido(String(billete))}
-                    className="h-12 rounded-xl border border-linea bg-white font-semibold tabular-nums active:bg-brote"
-                  >
-                    {billete}
-                  </button>
-                ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => setRecibido(String(total).replace(".", ","))}
+              className="h-12 rounded-xl border border-bosque bg-brote font-semibold text-hoja"
+            >
+              Recibido exacto
+            </button>
             <TecladoNumerico valor={recibido} onCambio={setRecibido} />
             <button
               type="button"
