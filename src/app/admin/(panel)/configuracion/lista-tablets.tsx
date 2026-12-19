@@ -25,8 +25,8 @@ export function ListaTablets({ equipos }: { equipos: EquipoResumen[] }) {
           Tablets
         </h2>
         <p className="text-musgo">
-          Para registrar una nueva, abre la dirección de la app seguida de <strong className="font-medium text-tinta">/pos</strong> en
-          la tablet y entra con tu correo.
+          Abre la dirección de la app seguida de <strong className="font-medium text-tinta">/pos</strong> en la tablet e inicia sesión
+          con tu correo.
         </p>
       </div>
       {equipos.length === 0 ? (
@@ -63,8 +63,8 @@ export function ListaTablets({ equipos }: { equipos: EquipoResumen[] }) {
         <DialogContent className="gap-4 sm:max-w-md">
           <DialogTitle className="text-xl">¿Dar de baja {baja?.nombre}?</DialogTitle>
           <DialogDescription className="text-base">
-            Deja de vender y de sincronizar al instante. Si tenía ventas sin subir, se pierden: úsalo si la tablet se perdió o la
-            robaron. Para volver a usarla habrá que registrarla de nuevo.
+            Deja de vender y de sincronizar al instante. Las ventas sin subir se perderán; hazlo solo si la tablet se perdió o fue
+            robada. Para volver a usarla deberás registrarla de nuevo.
           </DialogDescription>
           {error ? <AvisoError>{error}</AvisoError> : null}
           <DialogFooter>

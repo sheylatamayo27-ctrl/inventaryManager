@@ -27,18 +27,15 @@ export function FormularioContrasena({ correo }: { correo: string }) {
       const resultado = await cambiarMiContrasena(actual, nueva)
       if (!resultado.ok) return setError(resultado.error)
       formulario.current?.reset()
-      toast.success("Contraseña cambiada. En las tablets entra una vez con internet usando la nueva.")
+      toast.success("Contraseña actualizada.")
     })
   }
 
   return (
     <form ref={formulario} onSubmit={guardar} className="tarjeta flex h-fit flex-col gap-5 p-5 sm:p-6" aria-labelledby="titulo-cuenta">
-      <div>
-        <h2 id="titulo-cuenta" className="text-lg font-semibold text-tinta">
-          Tu contraseña
-        </h2>
-        <p className="text-musgo">Entras con {correo}.</p>
-      </div>
+      <h2 id="titulo-cuenta" className="text-lg font-semibold text-tinta">
+        Tu contraseña
+      </h2>
       <input type="email" name="correo" autoComplete="username" value={correo} readOnly hidden />
       <Campo id="actual" etiqueta="Contraseña actual">
         <Input id="actual" name="actual" type="password" autoComplete="current-password" required />

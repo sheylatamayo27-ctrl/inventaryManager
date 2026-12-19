@@ -28,7 +28,7 @@ export function FormularioTienda({ configuracion }: { configuracion: Configuraci
         if ("campos" in resultado) setCampos(resultado.campos)
         return
       }
-      toast.success("Configuración guardada. Las tablets la reciben al sincronizar.")
+      toast.success("Cambios guardados.")
     })
   }
 
@@ -37,7 +37,7 @@ export function FormularioTienda({ configuracion }: { configuracion: Configuraci
       <h2 id="titulo-tienda" className="text-lg font-semibold text-tinta">
         La tienda
       </h2>
-      <Campo id="nombre-tienda" etiqueta="Nombre de la tienda" error={campos.nombre_tienda} ayuda="Aparece arriba en las tablets.">
+      <Campo id="nombre-tienda" etiqueta="Nombre de la tienda" error={campos.nombre_tienda}>
         <Input id="nombre-tienda" maxLength={60} value={nombre} onChange={(e) => setNombre(e.target.value)} />
       </Campo>
       {error ? <AvisoError>{error}</AvisoError> : null}
