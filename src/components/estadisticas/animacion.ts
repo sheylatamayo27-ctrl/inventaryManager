@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 /**
  * Transiciones de los gráficos: al cambiar el periodo, cada valor viaja desde
@@ -61,17 +61,33 @@ export function useNumeroAnimado(valor: number, duracion = DURACION_MS): number 
   return useValoresAnimados([valor], duracion)[0] ?? valor
 }
 
-/** Ancho de un elemento, para dibujar los SVG a su tamaño real. */
-export function useAncho<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
-  const ref = useRef<T>(null)
+/**
+ * Ancho de un elemento, para dibujar los SVG a su tamaño real. Se usa como
+ * «callback ref» para re-medir cuando el nodo cambia (p. ej. al alternar entre
+ * ver el gráfico y verlo como tabla, el contenedor del gráfico se desmonta y
+ * vuelve): así el gráfico carga bien sin tener que recargar la página. Se
+ * ignora un ancho 0 (el que reporta un nodo que se está quitando del DOM) para
+ * no dejar el gráfico en blanco.
+ */
+export function useAncho<T extends HTMLElement>(): [(nodo: T | null) => void, number] {
   const [ancho, setAncho] = useState(0)
-  useEffect(() => {
-    const elemento = ref.current
-    if (!elemento) return
-    const observador = new ResizeObserver(([entrada]) => setAncho(entrada.contentRect.width))
-    observador.observe(elemento)
-    return () => observador.disconnect()
+  const observador = useRef<ResizeObserver | null>(null)
+
+  const ref = useCallback((nodo: T | null) => {
+    observador.current?.disconnect()
+    observador.current = null
+    if (!nodo) return
+    const obs = new ResizeObserver(([entrada]) => {
+      const nuevo = entrada.contentRect.width
+      if (nuevo > 0) setAncho(nuevo)
+    })
+    obs.observe(nodo)
+    observador.current = obs
+    // Medida inmediata al montar el nodo, sin esperar al primer aviso del observador.
+    const inicial = nodo.getBoundingClientRect().width
+    if (inicial > 0) setAncho(inicial)
   }, [])
+
   return [ref, ancho]
 }
 

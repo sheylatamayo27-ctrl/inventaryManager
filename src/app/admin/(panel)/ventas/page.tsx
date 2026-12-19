@@ -6,6 +6,7 @@ import { Suspense } from "react"
 
 import { CargandoPagina, ContenedorPagina, EncabezadoPagina } from "@/components/panel/encabezado-pagina"
 import { CampoFiltro, FechaFiltro, FormularioFiltros, SelectFiltro, fechaParametro, parametro } from "@/components/panel/filtros"
+import { FotoProducto } from "@/components/panel/foto-producto"
 import { Badge } from "@/components/ui/badge"
 import { fechaTienda, formatearCUP, formatearMomento } from "@/lib/formato"
 import { LIMITE_VENTAS, listarEquipos, listarPersonas, listarVentas } from "@/lib/operacion/consultas"
@@ -44,7 +45,6 @@ async function Lista({ searchParams }: Pick<PageProps<"/admin/ventas">, "searchP
     listarEquipos(),
   ])
   const nombres = new Map(personas.map((p) => [p.id, p.nombre]))
-  const codigos = new Map(equipos.map((e) => [e.id, e.codigo]))
   const completadas = ventas.filter((v) => v.estado === "completada")
   const total = completadas.reduce((suma, v) => suma + v.total, 0)
 
@@ -107,7 +107,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/admin/ventas">, "searchP
             <thead className="border-b border-linea bg-papel/70 text-sm text-musgo">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">Fecha</th>
-                <th scope="col" className="px-4 py-3 font-medium">Venta</th>
+                <th scope="col" className="px-4 py-3 font-medium">Producto</th>
                 <th scope="col" className="px-4 py-3 font-medium">Vendió</th>
                 <th scope="col" className="px-4 py-3 font-medium">Estado</th>
                 <th scope="col" className="px-4 py-3 text-right font-medium">Total</th>
@@ -118,12 +118,26 @@ async function Lista({ searchParams }: Pick<PageProps<"/admin/ventas">, "searchP
                 <tr key={venta.id} className="group relative hover:bg-papel/60">
                   <td className="px-4 py-3 whitespace-nowrap">{formatearMomento(venta.ocurrido_en)}</td>
                   <td className="px-4 py-3">
-                    <Link href={`/admin/ventas/${venta.id}`} className="font-medium text-tinta after:absolute after:inset-0 group-hover:text-bosque">
-                      {venta.numero}
-                    </Link>
-                    <span className="block text-sm text-musgo">
-                      {venta.equipo_id ? (codigos.get(venta.equipo_id) ?? "—") : "Panel"}
-                    </span>
+                    {venta.articulos.length === 0 ? (
+                      <Link href={`/admin/ventas/${venta.id}`} className="text-sm text-musgo after:absolute after:inset-0">
+                        Venta sin productos
+                      </Link>
+                    ) : (
+                      <span className="flex items-center gap-2.5">
+                        <FotoProducto ruta={venta.articulos[0].foto_path} nombre={venta.articulos[0].nombre} tamano="sm" />
+                        <span className="min-w-0">
+                          <Link
+                            href={`/admin/ventas/${venta.id}`}
+                            className="block truncate text-sm font-medium text-tinta after:absolute after:inset-0 group-hover:text-bosque"
+                          >
+                            {venta.articulos[0].nombre}
+                          </Link>
+                          {venta.articulos.length > 1 ? (
+                            <span className="block text-xs text-musgo">y {venta.articulos.length - 1} más</span>
+                          ) : null}
+                        </span>
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3">{nombres.get(venta.vendedor_id) ?? "—"}</td>
                   <td className="px-4 py-3">

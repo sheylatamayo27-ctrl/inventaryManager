@@ -67,7 +67,7 @@ Cada tarea terminada, con qué se hizo y cómo se verificó. Lo más reciente ar
 | Productos que más generan | Ranking ordenado por facturación o por ganancia (con su margen), 10 primeros y «Ver los N productos» en tabla | Recorrido |
 | Productos que más se venden | Ranking por cantidad, con los productos por unidad y por libra en pestañas separadas (no se pueden sumar juntos) | Recorrido: Pollo 646,29 lb y Arroz 627,88 lb |
 | Animaciones | Al cambiar de periodo los números cuentan hasta el valor nuevo, las líneas se deforman hacia la forma nueva y las barras crecen, encogen y cambian de puesto deslizándose (700 ms). Sin animación si el sistema pide reducir el movimiento | Medido en el navegador: la primera barra pasó por 149, 166 y 183 px; la línea tuvo 3 formas distintas en 6 muestras |
-| Descargar ventas | CSV con cada línea vendida del periodo (fecha, venta, quién vendió, producto, cantidad, precio, subtotal, costo y ganancia), legible en Excel | Recorrido: 596 líneas en noviembre |
+| Descargar Excel | Archivo `.xlsx` con estilo (encabezados con color, formato de moneda, fila fija, filtro y totales) con cada línea vendida del periodo (fecha, venta, quién vendió, producto, cantidad, precio, subtotal, costo y ganancia). Se genera con `exceljs` en la ruta `estadisticas/ventas.xlsx` | Generación probada: xlsx válido con estilos, fórmula de totales y filtro |
 | Base de datos | Una sola función `estadisticas(desde, hasta)`, solo para el admin: indicadores del periodo y del anterior, serie agrupada y totales por producto. Solo ventas no anuladas, en hora de La Habana | 8 pruebas pgTAP nuevas (63 en total); Vitest de rangos, variación, margen, CSV y animación |
 
 ### Decisiones

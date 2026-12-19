@@ -279,6 +279,37 @@ export async function cambiarFotoDependiente(id: string, formulario: FormData): 
   return { ok: true }
 }
 
+/** Cambia o quita la foto de perfil del propio admin con sesión. */
+export async function cambiarMiFoto(formulario: FormData): Promise<Resultado> {
+  const admin = await obtenerAdmin()
+  const supabase = await crearClienteServidor()
+
+  const fotoBruta = formulario.get("foto")
+  const foto = fotoBruta instanceof File && fotoBruta.size > 0 ? fotoBruta : null
+  const quitar = formulario.get("quitar_foto") === "1"
+
+  let ruta = quitar ? null : admin.foto_path
+  if (foto) {
+    if (foto.type !== "image/webp" || foto.size > PESO_MAXIMO_FOTO) return fallo("La foto no es válida. Elige otra imagen.")
+    const nueva = `${crypto.randomUUID()}.webp`
+    const { error: errorSubida } = await supabase.storage
+      .from(BUCKET_FOTOS)
+      .upload(nueva, foto, { contentType: "image/webp", cacheControl: "31536000", upsert: false })
+    if (errorSubida) return fallo("No se pudo subir la foto. Inténtalo de nuevo.")
+    ruta = nueva
+  }
+
+  const { error } = await supabase.rpc("cambiar_mi_foto", { p_foto_path: ruta })
+  if (error) {
+    if (foto && ruta) await supabase.storage.from(BUCKET_FOTOS).remove([ruta])
+    return fallo(mensajeErrorBD(error))
+  }
+  // La foto anterior deja de usarse: se borra para no dejar huérfanas.
+  if (ruta !== admin.foto_path && admin.foto_path) await supabase.storage.from(BUCKET_FOTOS).remove([admin.foto_path])
+  refresh()
+  return { ok: true }
+}
+
 // Tablets y configuración (RF-41, RF-42, RF-48) --------------------------------------
 
 export async function darDeBajaEquipo(id: string): Promise<Resultado> {

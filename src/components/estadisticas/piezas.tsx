@@ -21,14 +21,14 @@ export function Informe({
   const id = `informe-${titulo.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`
   return (
     <section className={cn("tarjeta flex flex-col gap-4 p-5 sm:p-6", className)} aria-labelledby={id}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <h2 id={id} className="text-lg font-semibold text-tinta">
             {titulo}
           </h2>
           {descripcion ? <p className="text-sm text-musgo">{descripcion}</p> : null}
         </div>
-        {acciones ? <div className="flex flex-wrap gap-2">{acciones}</div> : null}
+        {acciones ? <div className="flex shrink-0 flex-wrap justify-end gap-2">{acciones}</div> : null}
       </div>
       {children}
     </section>

@@ -335,11 +335,12 @@ export type Database = {
       cambiar_contrasena_dependiente: { Args: { p_contrasena: string; p_id: string }; Returns: undefined }
       cambiar_estado_dependiente: { Args: { p_activo: boolean; p_id: string }; Returns: undefined }
       cambiar_foto_dependiente: { Args: { p_foto_path: string | null; p_id: string }; Returns: undefined }
+      cambiar_mi_foto: { Args: { p_foto_path: string | null }; Returns: undefined }
       crear_dependiente: { Args: { p_contrasena: string; p_nombre: string; p_usuario: string }; Returns: Json }
       eliminar_dependiente: { Args: { p_id: string }; Returns: undefined }
       crear_producto: { Args: { p_producto: Json }; Returns: Json }
       dar_de_baja_equipo: { Args: { p_id: string }; Returns: undefined }
-      estadisticas: { Args: { p_desde: string; p_hasta: string }; Returns: Json }
+      estadisticas: { Args: { p_periodo: Json }; Returns: Json }
       crear_conteo: {
         Args: { p_alcance: Database["public"]["Enums"]["alcance_conteo"]; p_categoria_id?: string }
         Returns: string
@@ -358,7 +359,7 @@ export type Database = {
       registrar_equipo: { Args: { p_contrasena: string; p_nombre: string }; Returns: Json }
       registrar_salida: { Args: { p_salida: Json }; Returns: Json }
       registrar_venta: { Args: { p_venta: Json }; Returns: Json }
-      resumen_dia: { Args: { p_fecha?: string }; Returns: Json }
+      resumen_dia: { Args: { p_fecha: string; p_desde: string; p_hasta: string }; Returns: Json }
       verificar_credenciales: { Args: { p_contrasena: string; p_correo: string }; Returns: Json }
     }
     Enums: {

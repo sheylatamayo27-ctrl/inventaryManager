@@ -90,6 +90,12 @@ export function describirAuditoria(
     case "configuracion":
       return { accion: "Cambió la configuración", detalle: lista.join(" · ") }
     case "ventas":
+      if (entrada.accion === "insert") {
+        return {
+          accion: `Procesó la venta ${texto(despues?.numero)} (${texto(despues?.total)} CUP)`,
+          enlace: entrada.registro_id ? `/admin/ventas/${entrada.registro_id}` : undefined,
+        }
+      }
       if (despues?.estado === "anulada" && antes?.estado !== "anulada") {
         return { accion: `Anuló la venta ${texto(despues?.numero)} (${texto(despues?.total)} CUP)`, detalle: texto(despues?.motivo_anulacion) }
       }

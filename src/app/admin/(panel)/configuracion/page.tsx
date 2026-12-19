@@ -6,6 +6,7 @@ import { obtenerAdmin } from "@/lib/auth/dal"
 import { listarEquipos, obtenerConfiguracion } from "@/lib/operacion/consultas"
 import { FormularioContrasena } from "./formulario-contrasena"
 import { FormularioTienda } from "./formulario-tienda"
+import { FotoPerfil } from "./foto-perfil"
 import { ListaTablets } from "./lista-tablets"
 
 export const metadata: Metadata = { title: "Configuración" }
@@ -29,7 +30,10 @@ async function Contenido() {
         <FormularioTienda configuracion={configuracion} />
         <ListaTablets equipos={equipos} />
       </div>
-      <FormularioContrasena correo={admin.correo} />
+      <div className="flex flex-col gap-5">
+        <FotoPerfil nombre={admin.nombre} fotoPath={admin.foto_path} />
+        <FormularioContrasena correo={admin.correo} />
+      </div>
     </div>
   )
 }

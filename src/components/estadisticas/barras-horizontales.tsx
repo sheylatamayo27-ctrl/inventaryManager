@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 
+import { FotoProducto } from "@/components/panel/foto-producto"
 import { cn } from "@/lib/utils"
 
 export type ItemBarra = {
@@ -11,9 +12,11 @@ export type ItemBarra = {
   /** Valor ya formateado que se escribe al final de la barra. */
   texto: string
   detalle?: string
+  /** Foto del producto, para una referencia visual junto al nombre. */
+  foto?: { ruta: string | null; nombre: string }
 }
 
-const ALTO_FILA = 44
+const ALTO_FILA = 48
 const COLOR_BARRA = "#146b3a"
 
 /**
@@ -65,11 +68,14 @@ function Fila({ item, posicion, fraccion }: { item: ItemBarra; posicion: number;
       className="absolute inset-x-0 grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] items-center gap-3 transition-transform duration-700 ease-out motion-reduce:transition-none"
       style={{ height: ALTO_FILA, transform: `translateY(${posicion * ALTO_FILA}px)` }}
     >
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-medium text-tinta" title={item.etiqueta}>
-          {item.etiqueta}
+      <span className="flex min-w-0 items-center gap-2.5">
+        {item.foto ? <FotoProducto ruta={item.foto.ruta} nombre={item.foto.nombre} tamano="sm" /> : null}
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-medium text-tinta" title={item.etiqueta}>
+            {item.etiqueta}
+          </span>
+          {item.detalle ? <span className="block truncate text-xs text-musgo">{item.detalle}</span> : null}
         </span>
-        {item.detalle ? <span className="block truncate text-xs text-musgo">{item.detalle}</span> : null}
       </span>
       <span className="flex min-w-0 items-center gap-2">
         <span

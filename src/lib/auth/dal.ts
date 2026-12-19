@@ -10,6 +10,7 @@ export type AdminActual = {
   id: string
   nombre: string
   correo: string
+  foto_path: string | null
 }
 
 /**
@@ -24,11 +25,11 @@ export const obtenerAdmin = cache(async (): Promise<AdminActual> => {
 
   const { data: perfil } = await supabase
     .from("perfiles")
-    .select("id, nombre, correo, rol, activo")
+    .select("id, nombre, correo, rol, activo, foto_path")
     .eq("id", usuarioId)
     .maybeSingle()
 
   if (!perfil || perfil.rol !== "admin" || !perfil.activo) redirect(RUTA_LOGIN_PANEL)
 
-  return { id: perfil.id, nombre: perfil.nombre, correo: perfil.correo }
+  return { id: perfil.id, nombre: perfil.nombre, correo: perfil.correo, foto_path: perfil.foto_path }
 })

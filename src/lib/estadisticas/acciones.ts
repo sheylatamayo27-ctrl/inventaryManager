@@ -5,6 +5,7 @@ import { z } from "zod"
 import { obtenerAdmin } from "@/lib/auth/dal"
 import { mensajeErrorBD } from "@/lib/errores-bd"
 import { crearClienteServidor } from "@/lib/supabase/server"
+import { construirPeriodo } from "./periodo"
 import { esquemaEstadisticas, type Estadisticas, type FiltroEstadisticas } from "./tipos"
 
 const esquemaFiltro = z.object({ desde: z.iso.date(), hasta: z.iso.date() })
@@ -19,7 +20,7 @@ export async function cargarEstadisticas(filtro: FiltroEstadisticas): Promise<Re
   if (validado.data.hasta < validado.data.desde) return { ok: false, error: "La fecha final debe ser igual o posterior a la inicial." }
 
   const supabase = await crearClienteServidor()
-  const { data, error } = await supabase.rpc("estadisticas", { p_desde: validado.data.desde, p_hasta: validado.data.hasta })
+  const { data, error } = await supabase.rpc("estadisticas", { p_periodo: construirPeriodo(validado.data.desde, validado.data.hasta) })
   if (error) return { ok: false, error: mensajeErrorBD(error) }
   return { ok: true, datos: esquemaEstadisticas.parse(data) }
 }

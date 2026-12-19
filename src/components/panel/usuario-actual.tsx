@@ -1,5 +1,6 @@
 import { LogOut } from "lucide-react"
 
+import { FotoProducto } from "@/components/panel/foto-producto"
 import { cerrarSesionPanel } from "@/lib/auth/acciones"
 import { obtenerAdmin } from "@/lib/auth/dal"
 
@@ -13,12 +14,16 @@ export async function UsuarioActual() {
 
   return (
     <div className="flex items-center gap-3 rounded-xl border border-linea p-2.5">
-      <span
-        aria-hidden
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-brote font-heading text-sm font-semibold text-hoja"
-      >
-        {iniciales}
-      </span>
+      {admin.foto_path ? (
+        <FotoProducto ruta={admin.foto_path} nombre={admin.nombre} className="size-9 rounded-full" />
+      ) : (
+        <span
+          aria-hidden
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-brote font-heading text-sm font-semibold text-hoja"
+        >
+          {iniciales}
+        </span>
+      )}
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block truncate text-sm font-semibold text-tinta">{admin.nombre}</span>
         <span className="block truncate text-[0.8rem] text-musgo">{admin.correo}</span>

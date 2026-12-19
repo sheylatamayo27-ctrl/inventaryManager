@@ -58,10 +58,13 @@ export type FiltroVentas = {
   estado?: Enum<"estado_venta">
 }
 
+/** Un artículo de una venta, con la foto del producto para mostrarlo en la lista. */
+export type ArticuloVenta = { nombre: string; foto_path: string | null; cantidad: number; unidad_venta: Enum<"unidad_venta"> }
+
 export type VentaResumen = Pick<
   Tabla<"ventas">,
   "id" | "numero" | "total" | "estado" | "ocurrido_en" | "registrado_en" | "requiere_revision" | "vendedor_id" | "equipo_id"
->
+> & { articulos: ArticuloVenta[] }
 
 export const LIMITE_VENTAS = 500
 
@@ -79,10 +82,39 @@ export async function listarVentas(filtro: FiltroVentas): Promise<VentaResumen[]
   if (filtro.vendedor) consulta = consulta.eq("vendedor_id", filtro.vendedor)
   if (filtro.equipo) consulta = consulta.eq("equipo_id", filtro.equipo)
   if (filtro.estado) consulta = consulta.eq("estado", filtro.estado)
-  return sinError(await consulta, "ventas")
+  const ventas = sinError(await consulta, "ventas")
+  if (ventas.length === 0) return ventas.map((v) => ({ ...v, articulos: [] }))
+
+  // Artículos de cada venta, con la foto del producto para una referencia visual.
+  const lineas = sinError(
+    await supabase
+      .from("venta_lineas")
+      .select("venta_id, nombre_producto, producto_id, cantidad, unidad_venta")
+      .in("venta_id", ventas.map((v) => v.id))
+      .order("id"),
+    "venta_lineas",
+  )
+  const idsProductos = [...new Set(lineas.map((l) => l.producto_id))]
+  const productos = idsProductos.length
+    ? sinError(await supabase.from("productos").select("id, foto_path").in("id", idsProductos), "productos")
+    : []
+  const fotoPorId = new Map(productos.map((p) => [p.id, p.foto_path]))
+  const articulosPorVenta = new Map<string, ArticuloVenta[]>()
+  for (const linea of lineas) {
+    const lista = articulosPorVenta.get(linea.venta_id) ?? []
+    lista.push({
+      nombre: linea.nombre_producto,
+      foto_path: fotoPorId.get(linea.producto_id) ?? null,
+      cantidad: linea.cantidad,
+      unidad_venta: linea.unidad_venta,
+    })
+    articulosPorVenta.set(linea.venta_id, lista)
+  }
+  return ventas.map((v) => ({ ...v, articulos: articulosPorVenta.get(v.id) ?? [] }))
 }
 
-export type VentaCompleta = Tabla<"ventas"> & { lineas: Tabla<"venta_lineas">[] }
+export type LineaVenta = Tabla<"venta_lineas"> & { foto_path: string | null }
+export type VentaCompleta = Tabla<"ventas"> & { lineas: LineaVenta[] }
 
 export async function obtenerVenta(id: string): Promise<VentaCompleta | null> {
   const supabase = await crearClienteServidor()
@@ -92,7 +124,15 @@ export async function obtenerVenta(id: string): Promise<VentaCompleta | null> {
   ])
   const datos = sinError<Tabla<"ventas"> | null>(venta, "venta")
   if (!datos) return null
-  return { ...datos, lineas: sinError(lineas, "venta_lineas") }
+  const filas = sinError(lineas, "venta_lineas")
+
+  // Foto de cada producto para mostrarla junto a su nombre en el detalle.
+  const idsProductos = [...new Set(filas.map((l) => l.producto_id))]
+  const productos = idsProductos.length
+    ? sinError(await supabase.from("productos").select("id, foto_path").in("id", idsProductos), "productos")
+    : []
+  const fotoPorId = new Map(productos.map((p) => [p.id, p.foto_path]))
+  return { ...datos, lineas: filas.map((l) => ({ ...l, foto_path: fotoPorId.get(l.producto_id) ?? null })) }
 }
 
 // Salidas -----------------------------------------------------------------------

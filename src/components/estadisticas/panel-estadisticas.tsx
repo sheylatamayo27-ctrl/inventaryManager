@@ -133,9 +133,9 @@ export function PanelEstadisticas({
           descripcion={`Lo facturado y lo ganado por ${datos.agrupacion === "dia" ? "día" : datos.agrupacion === "semana" ? "semana" : "mes"}.`}
           acciones={
             <Button asChild variant="outline" size="sm">
-              <a href={`/admin/estadisticas/lineas.csv?desde=${datos.desde}&hasta=${datos.hasta}`} download>
+              <a href={`/admin/estadisticas/ventas.xlsx?desde=${datos.desde}&hasta=${datos.hasta}`} download>
                 <Download className="size-4" aria-hidden />
-                Descargar ventas
+                Descargar Excel
               </a>
             </Button>
           }
@@ -190,6 +190,7 @@ function ProductosQueMasGeneran({ productos }: { productos: ProductoVendido[] })
           return {
             id: p.id,
             etiqueta: p.nombre,
+            foto: { ruta: p.foto_path, nombre: p.nombre },
             valor: p[orden],
             texto: formatearCUP(p[orden]),
             detalle: orden === "ganancia" && m !== null ? `Margen ${formatearPorcentaje(m)}` : undefined,
@@ -236,7 +237,7 @@ function ProductosMasVendidos({ productos }: { productos: ProductoVendido[] }) {
       <BarrasHorizontales
         etiquetaAccesible={`Productos más vendidos ${unidad === "unidad" ? "por unidad" : "por libra"}`}
         vacio={`No se vendieron productos ${unidad === "unidad" ? "por unidad" : "por libra"} en este periodo.`}
-        items={lista.map((p) => ({ id: p.id, etiqueta: p.nombre, valor: p.cantidad, texto: formatearCantidad(p.cantidad, p.unidad) }))}
+        items={lista.map((p) => ({ id: p.id, etiqueta: p.nombre, foto: { ruta: p.foto_path, nombre: p.nombre }, valor: p.cantidad, texto: formatearCantidad(p.cantidad, p.unidad) }))}
       />
       <ListaCompleta abierta={verTodos} onCambio={() => setVerTodos((v) => !v)} total={lista.length} />
       {verTodos ? (

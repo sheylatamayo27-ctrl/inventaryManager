@@ -18,6 +18,7 @@ export const esquemaEstadisticas = z.object({
     z.object({
       id: z.string(),
       nombre: z.string(),
+      foto_path: z.string().nullable(),
       unidad: z.enum(["unidad", "libra"]),
       cantidad: numero,
       facturacion: numero,

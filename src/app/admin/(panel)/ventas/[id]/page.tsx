@@ -6,7 +6,7 @@ import { Suspense } from "react"
 
 import { DialogoAnular } from "@/components/panel/dialogo-anular"
 import { CargandoPagina, ContenedorPagina, EncabezadoPagina } from "@/components/panel/encabezado-pagina"
-import { Badge } from "@/components/ui/badge"
+import { FotoProducto } from "@/components/panel/foto-producto"
 import { formatearCantidad, formatearCUP, formatearMomento } from "@/lib/formato"
 import { anularVenta } from "@/lib/operacion/acciones"
 import { listarEquipos, listarPersonas, obtenerVenta } from "@/lib/operacion/consultas"
@@ -100,9 +100,12 @@ async function Detalle({ params }: Pick<PageProps<"/admin/ventas/[id]">, "params
             {venta.lineas.map((l) => (
               <tr key={l.id}>
                 <td className="px-4 py-3">
-                  <Link href={`/admin/productos/${l.producto_id}`} className="font-medium text-tinta hover:text-bosque">
-                    {l.nombre_producto}
-                  </Link>
+                  <span className="flex items-center gap-2.5">
+                    <FotoProducto ruta={l.foto_path} nombre={l.nombre_producto} tamano="sm" />
+                    <Link href={`/admin/productos/${l.producto_id}`} className="font-medium text-tinta hover:text-bosque">
+                      {l.nombre_producto}
+                    </Link>
+                  </span>
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums">{formatearCantidad(l.cantidad, l.unidad_venta)}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{formatearCUP(l.precio_unitario)}</td>
@@ -123,9 +126,7 @@ async function Detalle({ params }: Pick<PageProps<"/admin/ventas/[id]">, "params
           </div>
         </dl>
       </section>
-      <p className="text-sm text-musgo">
-        Llegó al servidor el {formatearMomento(venta.registrado_en)}. <Badge variant="outline">{venta.id.slice(0, 8)}</Badge>
-      </p>
+      <p className="text-sm text-musgo">Llegó al servidor el {formatearMomento(venta.registrado_en)}.</p>
     </>
   )
 }
