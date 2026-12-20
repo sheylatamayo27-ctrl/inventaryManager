@@ -19,8 +19,8 @@ export function MenuMovil({ cabecera, pie }: { cabecera: ReactNode; pie: ReactNo
         <Menu className="size-5" aria-hidden />
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-tinta/30 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-        <Dialog.Content className="fixed inset-y-0 left-0 z-50 flex w-[min(20rem,86vw)] flex-col gap-6 overflow-y-auto bg-white p-5 shadow-xl data-[state=open]:animate-in data-[state=open]:slide-in-from-left motion-reduce:animate-none">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-tinta/30 duration-300 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none" />
+        <Dialog.Content className="fixed inset-y-0 left-0 z-50 flex w-[min(20rem,86vw)] flex-col gap-6 overflow-y-auto bg-white p-5 shadow-xl duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left motion-reduce:animate-none motion-reduce:duration-0">
           <div className="flex items-center justify-between">
             {cabecera}
             <Dialog.Close aria-label="Cerrar el menú" className="grid size-10 place-items-center rounded-lg text-musgo">

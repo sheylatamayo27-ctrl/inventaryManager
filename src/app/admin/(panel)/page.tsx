@@ -70,7 +70,7 @@ function TarjetaVendidoHoy({ resumen, ganancia }: { resumen: ResumenDia; gananci
       <h2 id="titulo-vendido-hoy" className="font-sans text-[0.95rem] font-medium tracking-normal text-white/80">
         Vendido hoy
       </h2>
-      <p className="font-heading text-cifra-xl font-semibold tracking-tight">
+      <p className="font-heading text-[2.4rem] leading-none font-semibold tracking-tight sm:text-cifra-xl">
         {formatearImporte(resumen.importe)}
         <span className="ml-2 font-sans text-lg font-medium text-white/70">CUP</span>
       </p>

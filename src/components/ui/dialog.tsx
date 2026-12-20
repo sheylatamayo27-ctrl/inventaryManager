@@ -47,19 +47,57 @@ function DialogOverlay({
   )
 }
 
+/**
+ * Mantiene el modal centrado en el área que queda VISIBLE cuando el teclado del
+ * móvil se abre y tapa parte de la pantalla. Usa el «visual viewport»: solo actúa
+ * cuando el teclado estorba, así que en escritorio y sin teclado no cambia nada.
+ */
+function useCentradoSobreTeclado(): React.CSSProperties {
+  const [estilo, setEstilo] = React.useState<React.CSSProperties>({})
+  React.useEffect(() => {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null
+    if (!vv) return
+    let cuadro = 0
+    const actualizar = () => {
+      cancelAnimationFrame(cuadro)
+      cuadro = requestAnimationFrame(() => {
+        const tapado = window.innerHeight - vv.height - vv.offsetTop
+        if (tapado > 140) {
+          const centro = vv.offsetTop + vv.height / 2
+          setEstilo({ top: `${Math.round(centro)}px`, maxHeight: `${Math.round(vv.height - 16)}px`, overflowY: "auto" })
+        } else {
+          setEstilo((previo) => (Object.keys(previo).length ? {} : previo))
+        }
+      })
+    }
+    actualizar()
+    vv.addEventListener("resize", actualizar)
+    vv.addEventListener("scroll", actualizar)
+    return () => {
+      cancelAnimationFrame(cuadro)
+      vv.removeEventListener("resize", actualizar)
+      vv.removeEventListener("scroll", actualizar)
+    }
+  }, [])
+  return estilo
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  style,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const estiloTeclado = useCentradoSobreTeclado()
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        style={{ ...style, ...estiloTeclado }}
         className={cn(
           "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className

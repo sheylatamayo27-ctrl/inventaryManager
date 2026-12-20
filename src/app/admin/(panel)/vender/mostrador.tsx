@@ -1,7 +1,7 @@
 "use client"
 
 import { Loader2, Minus, Plus, Scale, Search, ShoppingCart, Trash2 } from "lucide-react"
-import { useDeferredValue, useMemo, useState, useTransition } from "react"
+import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react"
 import { toast } from "sonner"
 
 import { AvisoError, Campo } from "@/components/panel/campo"
@@ -39,6 +39,55 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
   const [peso, setPeso] = useState("")
   const [errorPeso, setErrorPeso] = useState<string | null>(null)
   const [cobrando, setCobrando] = useState(false)
+  // Líneas que se están retirando: se desvanecen y colapsan antes de quitarse.
+  const [saliendo, setSaliendo] = useState<Set<string>>(() => new Set())
+  const temporizadores = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const MS_SALIDA = 300
+
+  // Al desmontar, cancelar cualquier animación de salida pendiente.
+  useEffect(() => {
+    const mapa = temporizadores.current
+    return () => mapa.forEach((t) => clearTimeout(t))
+  }, [])
+
+  /** Si la línea estaba saliendo (p. ej. se vuelve a tocar el producto), se cancela. */
+  function cancelarSalida(id: string) {
+    const t = temporizadores.current.get(id)
+    if (t) {
+      clearTimeout(t)
+      temporizadores.current.delete(id)
+    }
+    setSaliendo((actual) => {
+      if (!actual.has(id)) return actual
+      const copia = new Set(actual)
+      copia.delete(id)
+      return copia
+    })
+  }
+
+  /** Retira una línea con animación: se marca «saliendo» y se quita al terminar. */
+  function quitarLinea(id: string) {
+    const previo = temporizadores.current.get(id)
+    if (previo) clearTimeout(previo)
+    setSaliendo((actual) => new Set(actual).add(id))
+    temporizadores.current.set(
+      id,
+      setTimeout(() => {
+        temporizadores.current.delete(id)
+        setOrden((actual) => cambiarCantidad(actual, id, 0))
+        setSaliendo((actual) => {
+          if (!actual.has(id)) return actual
+          const copia = new Set(actual)
+          copia.delete(id)
+          return copia
+        })
+      }, MS_SALIDA),
+    )
+  }
+
+  function vaciar() {
+    for (const linea of orden) quitarLinea(linea.producto_id)
+  }
 
   const busquedaDiferida = useDeferredValue(busqueda)
 
@@ -49,10 +98,14 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
     )
   }, [productos, categoria, busquedaDiferida])
 
-  const total = totalOrden(orden)
-  const nArticulos = articulos(orden)
+  // Las líneas que se están retirando ya no cuentan para el total ni para cobrar,
+  // aunque sigan en la lista mientras se desvanecen.
+  const ordenVigente = useMemo(() => orden.filter((l) => !saliendo.has(l.producto_id)), [orden, saliendo])
+  const total = totalOrden(ordenVigente)
+  const nArticulos = articulos(ordenVigente)
 
   function agregar(p: ProductoResumen, cantidad: number, reemplazar = false) {
+    cancelarSalida(p.id)
     const linea: LineaOrden = {
       producto_id: p.id,
       nombre: p.nombre,
@@ -163,7 +216,7 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-tinta">La venta</h2>
           {orden.length > 0 ? (
-            <Button variant="ghost" size="sm" className="text-musgo" onClick={() => setOrden([])}>
+            <Button variant="ghost" size="sm" className="text-musgo" onClick={vaciar}>
               Vaciar
             </Button>
           ) : null}
@@ -180,7 +233,17 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
               const porLibra = linea.unidad_venta === "libra"
               const producto = productos.find((p) => p.id === linea.producto_id)
               return (
-                <li key={linea.producto_id} className="flex flex-col gap-2 py-3 first:pt-0">
+                <li
+                  key={linea.producto_id}
+                  data-saliendo={saliendo.has(linea.producto_id) ? "" : undefined}
+                  className="grid grid-rows-[1fr] transition-all duration-300 ease-out first:[&>div]:pt-0 data-[saliendo]:grid-rows-[0fr] data-[saliendo]:opacity-0 motion-reduce:transition-none"
+                >
+                  <div
+                    className={cn(
+                      "flex min-h-0 flex-col gap-2 overflow-hidden py-3",
+                      saliendo.has(linea.producto_id) && "pointer-events-none",
+                    )}
+                  >
                   <div className="flex items-start gap-3">
                     <FotoProducto ruta={producto?.foto_path ?? null} nombre={linea.nombre} tamano="md" />
                     <div className="min-w-0 flex-1">
@@ -212,7 +275,11 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
                       <div className="inline-flex items-center rounded-lg border border-linea">
                         <button
                           type="button"
-                          onClick={() => cambiar(linea.producto_id, linea.cantidad - 1)}
+                          onClick={() =>
+                            linea.cantidad <= 1
+                              ? quitarLinea(linea.producto_id)
+                              : cambiar(linea.producto_id, linea.cantidad - 1)
+                          }
                           className="flex size-9 items-center justify-center rounded-l-lg text-tinta hover:bg-papel"
                           aria-label={`Quitar uno de ${linea.nombre}`}
                         >
@@ -234,11 +301,12 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
                       variant="ghost"
                       size="icon-sm"
                       className="text-musgo hover:text-destructive"
-                      onClick={() => cambiar(linea.producto_id, 0)}
+                      onClick={() => quitarLinea(linea.producto_id)}
                       aria-label={`Quitar ${linea.nombre}`}
                     >
                       <Trash2 className="size-4" aria-hidden />
                     </Button>
+                  </div>
                   </div>
                 </li>
               )
@@ -254,7 +322,7 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
             <p className="font-heading text-2xl font-semibold tabular-nums text-tinta">{formatearCUP(total)}</p>
           </div>
         </div>
-        <Button size="lg" disabled={orden.length === 0} onClick={() => setCobrando(true)}>
+        <Button size="lg" disabled={ordenVigente.length === 0} onClick={() => setCobrando(true)}>
           <ShoppingCart className="size-4" aria-hidden />
           Cobrar
         </Button>
@@ -292,7 +360,7 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
       <DialogoCobrar
         abierto={cobrando}
         onCerrar={() => setCobrando(false)}
-        orden={orden}
+        orden={ordenVigente}
         total={total}
         onVendida={() => {
           setOrden([])

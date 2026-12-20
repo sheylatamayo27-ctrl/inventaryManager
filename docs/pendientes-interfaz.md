@@ -1,0 +1,116 @@
+# Pendientes · Interfaz responsive (móvil y tablet)
+
+Repaso pantalla por pantalla para que la interfaz se vea **elegante, estructurada y
+limpia** en móvil y tablet. Trabajamos **una pantalla a la vez**, empezando por Inicio:
+se arregla, se revisa y solo entonces se pasa a la siguiente.
+
+## Regla de oro
+
+- **El escritorio ya está bien: no se toca.** Todo cambio va con prefijos de móvil/tablet
+  (`sm:`, `lg:` para restaurar el escritorio) y no debe alterar cómo se ve en laptop.
+- Botones de al menos 44 px de alto (48 en el POS), foco verde visible, español.
+- El panel funciona desde 360 px de ancho.
+
+## Capturas
+
+En `docs/capturas/<pantalla>/` guardamos una imagen por resolución para revisar:
+
+| Nombre | Ancho × alto | Representa |
+| --- | --- | --- |
+| `movil.png` | 390 × 844 | Teléfono |
+| `tablet.png` | 768 × 1024 | Tableta vertical |
+| `escritorio.png` | 1280 × 800 | Laptop (control: no debe cambiar) |
+
+Las imágenes no se versionan (ocupan y se regeneran); sí la estructura de carpetas.
+
+---
+
+## Mejoras transversales (se aplican en varias pantallas)
+
+Estas son las decisiones de diseño que se repiten; cada pantalla las adopta cuando le toca.
+
+- [ ] **Filtros en dos columnas en móvil.** «Desde» y «Hasta» en la misma fila; «Quién» y
+  «Qué» (o «Vendió»/«Tablet», «Motivo»/«Estado»…) emparejados. En escritorio, en una fila.
+- [ ] **El botón «Filtrar» pasa a decir «Buscar»** en todos los filtros, y en móvil va al
+  final ocupando todo el ancho; en escritorio, a la derecha como ahora.
+- [ ] **Selects nativos** (los `<select>` de los filtros): se mantienen porque abren el
+  selector del sistema operativo, que es lo mejor para tocar en móvil y no tapa nada con el
+  teclado. Solo se cuida su alto (≥ 44 px) y que no desborden.
+- [ ] **Teclado en pantalla:** en formularios dentro de modales, el botón principal queda a
+  la vista aunque suba el teclado (ya se cuida en los modales; revisar caso a caso).
+- [ ] **Sidebar con transición** al abrir y cerrar (no «de golpe»): entra y sale deslizando.
+
+---
+
+## Pantalla por pantalla
+
+### 1. Inicio (`/admin`) — ✅ REVISADO
+
+- [x] Sidebar móvil: entra y sale con transición suave (deslizado + fundido del fondo).
+- [x] «Vendido hoy»: la cifra grande baja de tamaño solo en móvil para no desbordar.
+- [x] Resumen revisado en móvil: se apila bien, sin desbordes. Aprobado por el dueño.
+
+### 6. Vender (`/admin/vender`) — EN CURSO
+
+- [x] **Modal de «Cobrar» sobre el teclado:** al enfocar «Recibido» y abrirse el teclado,
+  el modal se recentra en el área visible (sigue al «visual viewport»), así el pie
+  (Confirmar venta) ya no queda tapado. Es inerte sin teclado, así que no cambia nada en
+  escritorio. Se aplicó en el `DialogContent` común, por lo que también lo aprovecha el
+  modal de peso y los demás modales.
+- [x] **Quitar un producto de la orden con animación:** al pulsar el basurero (o «−» al
+  bajar de 1, o «Vaciar»), la línea se desvanece y colapsa su alto; las de abajo suben
+  suave y el total baja al instante. Vuelve a su sitio si se re-añade el producto a media
+  animación. CSS puro, sin dependencias; respeta «reducir movimiento».
+- [ ] Probar en el teléfono/tableta (no puedo emular el teclado del SO ni la sesión de
+  admin desde aquí).
+- [ ] Revisar catálogo + orden en móvil (una columna).
+
+### 2. Ventas (`/admin/ventas`)
+
+- [ ] Filtros en dos columnas + botón «Buscar» ancho al final (móvil).
+- [ ] Tabla con scroll horizontal: revisar que se entienda en móvil.
+
+### 3. Salidas (`/admin/salidas`)
+
+- [ ] Filtros en dos columnas + botón «Buscar» ancho al final (móvil).
+- [ ] Filas de la lista: el botón «Anular» no debe quedar suelto/flotando.
+
+### 4. Auditoría (`/admin/auditoria`)
+
+- [ ] Filtros en dos columnas + botón «Buscar» ancho al final (móvil).
+- [ ] Cada entrada: acción a la izquierda y autor/fecha debajo alineados, sin que el bloque
+  de la derecha quede descolgado en móvil.
+
+### 5. Dependientes (`/admin/dependientes`)
+
+- [ ] Tarjeta de cada dependiente: en móvil, foto + datos + acciones ordenados; el botón de
+  eliminar (basurero) no debe quedar flotando suelto abajo. Buscar una disposición limpia
+  (p. ej. las acciones en una fila con separación, o el basurero junto a las demás).
+
+### 7. Resumen del día (`/admin/resumen-dia`)
+
+- [ ] Revisar en móvil.
+
+### 8. Productos (`/admin/productos`)
+
+- [ ] Revisar lista/cuadrícula, buscador y filtro por categoría en móvil.
+
+### 9. Categorías (`/admin/categorias`)
+
+- [ ] Revisar filas y acciones en móvil.
+
+### 10. Conteos (`/admin/conteos` y hoja de conteo)
+
+- [ ] Revisar en móvil.
+
+### 11. Estadísticas (`/admin/estadisticas`)
+
+- [ ] Revisar tarjetas y gráficos en móvil.
+
+### 12. Configuración (`/admin/configuracion`)
+
+- [ ] Revisar formularios, foto de perfil y lista de tablets en móvil.
+
+---
+
+Lo más reciente, cuando una pantalla quede terminada y revisada, pasa a `docs/tareas.md`.
