@@ -57,10 +57,13 @@ Estas son las decisiones de diseño que se repiten; cada pantalla las adopta cua
   (Confirmar venta) ya no queda tapado. Es inerte sin teclado, así que no cambia nada en
   escritorio. Se aplicó en el `DialogContent` común, por lo que también lo aprovecha el
   modal de peso y los demás modales.
-- [x] **Quitar un producto de la orden con animación:** al pulsar el basurero (o «−» al
-  bajar de 1, o «Vaciar»), la línea se desvanece y colapsa su alto; las de abajo suben
-  suave y el total baja al instante. Vuelve a su sitio si se re-añade el producto a media
-  animación. CSS puro, sin dependencias; respeta «reducir movimiento».
+- [x] **Quitar un producto de la orden:** se dejó **sin animación** (instantáneo, como
+  antes). Se probó un colapso con desvanecido, pero al dueño no le convenció cómo se
+  reacomodaba la lista, así que se revirtió a lo original.
+- [x] **Feedback al añadir (vuela al mostrador):** al tocar un producto, una copia de su
+  foto «vuela» desde la tarjeta hasta el panel «La venta» y, al llegar, el total da un
+  pequeño rebote. La tarjeta también se hunde un poco al pulsarla. Web Animations API
+  nativa (sin dependencias); respeta «reducir movimiento».
 - [ ] Probar en el teléfono/tableta (no puedo emular el teclado del SO ni la sesión de
   admin desde aquí).
 - [ ] Revisar catálogo + orden en móvil (una columna).

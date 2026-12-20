@@ -1,7 +1,7 @@
 "use client"
 
 import { Loader2, Minus, Plus, Scale, Search, ShoppingCart, Trash2 } from "lucide-react"
-import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react"
+import { useDeferredValue, useMemo, useRef, useState, useTransition } from "react"
 import { toast } from "sonner"
 
 import { AvisoError, Campo } from "@/components/panel/campo"
@@ -39,54 +39,57 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
   const [peso, setPeso] = useState("")
   const [errorPeso, setErrorPeso] = useState<string | null>(null)
   const [cobrando, setCobrando] = useState(false)
-  // Líneas que se están retirando: se desvanecen y colapsan antes de quitarse.
-  const [saliendo, setSaliendo] = useState<Set<string>>(() => new Set())
-  const temporizadores = useRef(new Map<string, ReturnType<typeof setTimeout>>())
-  const MS_SALIDA = 300
+  const mostradorRef = useRef<HTMLElement>(null)
 
-  // Al desmontar, cancelar cualquier animación de salida pendiente.
-  useEffect(() => {
-    const mapa = temporizadores.current
-    return () => mapa.forEach((t) => clearTimeout(t))
-  }, [])
+  /**
+   * Feedback inmediato al tocar un producto: una copia de su foto «vuela» desde la
+   * tarjeta hasta el mostrador («La venta») y, al llegar, el total da un pequeño rebote.
+   * Es un adorno: si falta algo o se pide «reducir movimiento», no pasa nada.
+   */
+  function volarAlMostrador(origenEl: HTMLElement | null) {
+    if (!origenEl || typeof window === "undefined") return
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
+    const destinoEl = mostradorRef.current
+    const fuente = (origenEl.querySelector("img") ?? origenEl.querySelector("span")) as HTMLElement | null
+    if (!destinoEl || !fuente) return
+    const origen = fuente.getBoundingClientRect()
+    if (origen.width === 0) return
+    const caja = destinoEl.getBoundingClientRect()
 
-  /** Si la línea estaba saliendo (p. ej. se vuelve a tocar el producto), se cancela. */
-  function cancelarSalida(id: string) {
-    const t = temporizadores.current.get(id)
-    if (t) {
-      clearTimeout(t)
-      temporizadores.current.delete(id)
-    }
-    setSaliendo((actual) => {
-      if (!actual.has(id)) return actual
-      const copia = new Set(actual)
-      copia.delete(id)
-      return copia
-    })
-  }
+    // Punto de llegada: la cabecera del mostrador, pero sin salirse de la pantalla
+    // (en móvil el mostrador está más abajo, así que apuntamos hacia él sin perderlo).
+    const destinoX = Math.min(Math.max(caja.left + caja.width / 2, 48), window.innerWidth - 48)
+    const destinoY = Math.min(Math.max(caja.top + 56, 56), window.innerHeight - 56)
+    const dx = destinoX - (origen.left + origen.width / 2)
+    const dy = destinoY - (origen.top + origen.height / 2)
 
-  /** Retira una línea con animación: se marca «saliendo» y se quita al terminar. */
-  function quitarLinea(id: string) {
-    const previo = temporizadores.current.get(id)
-    if (previo) clearTimeout(previo)
-    setSaliendo((actual) => new Set(actual).add(id))
-    temporizadores.current.set(
-      id,
-      setTimeout(() => {
-        temporizadores.current.delete(id)
-        setOrden((actual) => cambiarCantidad(actual, id, 0))
-        setSaliendo((actual) => {
-          if (!actual.has(id)) return actual
-          const copia = new Set(actual)
-          copia.delete(id)
-          return copia
-        })
-      }, MS_SALIDA),
+    const clon = fuente.cloneNode(true) as HTMLElement
+    Object.assign(clon.style, {
+      position: "fixed",
+      left: `${origen.left}px`,
+      top: `${origen.top}px`,
+      width: `${origen.width}px`,
+      height: `${origen.height}px`,
+      margin: "0",
+      borderRadius: "12px",
+      objectFit: "cover",
+      boxShadow: "0 12px 30px -10px rgba(14, 79, 43, 0.55)",
+      zIndex: "60",
+      pointerEvents: "none",
+    } satisfies Partial<CSSStyleDeclaration>)
+    document.body.appendChild(clon)
+
+    const animacion = clon.animate(
+      [
+        { transform: "translate(0, 0) scale(1)", opacity: 1 },
+        { offset: 0.65, opacity: 0.95 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.18)`, opacity: 0 },
+      ],
+      { duration: 600, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
     )
-  }
-
-  function vaciar() {
-    for (const linea of orden) quitarLinea(linea.producto_id)
+    const limpiar = () => clon.remove()
+    animacion.oncancel = limpiar
+    animacion.onfinish = limpiar
   }
 
   const busquedaDiferida = useDeferredValue(busqueda)
@@ -98,14 +101,10 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
     )
   }, [productos, categoria, busquedaDiferida])
 
-  // Las líneas que se están retirando ya no cuentan para el total ni para cobrar,
-  // aunque sigan en la lista mientras se desvanecen.
-  const ordenVigente = useMemo(() => orden.filter((l) => !saliendo.has(l.producto_id)), [orden, saliendo])
-  const total = totalOrden(ordenVigente)
-  const nArticulos = articulos(ordenVigente)
+  const total = totalOrden(orden)
+  const nArticulos = articulos(orden)
 
   function agregar(p: ProductoResumen, cantidad: number, reemplazar = false) {
-    cancelarSalida(p.id)
     const linea: LineaOrden = {
       producto_id: p.id,
       nombre: p.nombre,
@@ -116,13 +115,14 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
     setOrden((actual) => (reemplazar ? cambiarCantidad(actual, p.id, cantidad) : anadirALaOrden(actual, linea)))
   }
 
-  function alTocarProducto(p: ProductoResumen) {
+  function alTocarProducto(p: ProductoResumen, origenEl?: HTMLElement) {
     if (p.unidad_venta === "libra") {
       setPeso("")
       setErrorPeso(null)
       setPesando({ producto: p, modo: "agregar" })
     } else {
       agregar(p, 1)
+      volarAlMostrador(origenEl ?? null)
     }
   }
 
@@ -184,8 +184,8 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
               <li key={p.id}>
                 <button
                   type="button"
-                  onClick={() => alTocarProducto(p)}
-                  className="tarjeta group flex h-full w-full flex-col gap-2 p-2.5 text-left transition-colors hover:border-savia active:bg-papel"
+                  onClick={(e) => alTocarProducto(p, e.currentTarget)}
+                  className="tarjeta group flex h-full w-full flex-col gap-2 p-2.5 text-left transition duration-150 hover:border-savia active:scale-[0.98] active:bg-papel"
                 >
                   <div className="relative">
                     <FotoProducto ruta={p.foto_path} nombre={p.nombre} tamano="cuadro" />
@@ -212,11 +212,11 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
       </div>
 
       {/* Orden */}
-      <aside className="tarjeta flex flex-col gap-4 p-4 sm:p-5 lg:sticky lg:top-6">
+      <aside ref={mostradorRef} className="tarjeta flex flex-col gap-4 p-4 sm:p-5 lg:sticky lg:top-6">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-tinta">La venta</h2>
           {orden.length > 0 ? (
-            <Button variant="ghost" size="sm" className="text-musgo" onClick={vaciar}>
+            <Button variant="ghost" size="sm" className="text-musgo" onClick={() => setOrden([])}>
               Vaciar
             </Button>
           ) : null}
@@ -233,17 +233,7 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
               const porLibra = linea.unidad_venta === "libra"
               const producto = productos.find((p) => p.id === linea.producto_id)
               return (
-                <li
-                  key={linea.producto_id}
-                  data-saliendo={saliendo.has(linea.producto_id) ? "" : undefined}
-                  className="grid grid-rows-[1fr] transition-all duration-300 ease-out first:[&>div]:pt-0 data-[saliendo]:grid-rows-[0fr] data-[saliendo]:opacity-0 motion-reduce:transition-none"
-                >
-                  <div
-                    className={cn(
-                      "flex min-h-0 flex-col gap-2 overflow-hidden py-3",
-                      saliendo.has(linea.producto_id) && "pointer-events-none",
-                    )}
-                  >
+                <li key={linea.producto_id} className="flex flex-col gap-2 py-3 first:pt-0">
                   <div className="flex items-start gap-3">
                     <FotoProducto ruta={producto?.foto_path ?? null} nombre={linea.nombre} tamano="md" />
                     <div className="min-w-0 flex-1">
@@ -275,11 +265,7 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
                       <div className="inline-flex items-center rounded-lg border border-linea">
                         <button
                           type="button"
-                          onClick={() =>
-                            linea.cantidad <= 1
-                              ? quitarLinea(linea.producto_id)
-                              : cambiar(linea.producto_id, linea.cantidad - 1)
-                          }
+                          onClick={() => cambiar(linea.producto_id, linea.cantidad - 1)}
                           className="flex size-9 items-center justify-center rounded-l-lg text-tinta hover:bg-papel"
                           aria-label={`Quitar uno de ${linea.nombre}`}
                         >
@@ -301,12 +287,11 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
                       variant="ghost"
                       size="icon-sm"
                       className="text-musgo hover:text-destructive"
-                      onClick={() => quitarLinea(linea.producto_id)}
+                      onClick={() => cambiar(linea.producto_id, 0)}
                       aria-label={`Quitar ${linea.nombre}`}
                     >
                       <Trash2 className="size-4" aria-hidden />
                     </Button>
-                  </div>
                   </div>
                 </li>
               )
@@ -322,7 +307,7 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
             <p className="font-heading text-2xl font-semibold tabular-nums text-tinta">{formatearCUP(total)}</p>
           </div>
         </div>
-        <Button size="lg" disabled={ordenVigente.length === 0} onClick={() => setCobrando(true)}>
+        <Button size="lg" disabled={orden.length === 0} onClick={() => setCobrando(true)}>
           <ShoppingCart className="size-4" aria-hidden />
           Cobrar
         </Button>
@@ -360,7 +345,7 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
       <DialogoCobrar
         abierto={cobrando}
         onCerrar={() => setCobrando(false)}
-        orden={ordenVigente}
+        orden={orden}
         total={total}
         onVendida={() => {
           setOrden([])
