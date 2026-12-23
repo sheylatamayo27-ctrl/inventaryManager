@@ -6,10 +6,12 @@ type Props = {
   titulo: string
   descripcion?: ReactNode
   acciones?: ReactNode
+  /** Clases del contenedor de acciones. Por defecto, fila que se ajusta. */
+  accionesClassName?: string
   volver?: { href: string; etiqueta: string }
 }
 
-export function EncabezadoPagina({ titulo, descripcion, acciones, volver }: Props) {
+export function EncabezadoPagina({ titulo, descripcion, acciones, accionesClassName, volver }: Props) {
   return (
     <header className="flex flex-col gap-3">
       {volver ? (
@@ -26,7 +28,7 @@ export function EncabezadoPagina({ titulo, descripcion, acciones, volver }: Prop
           <h1 className="text-[1.75rem] font-semibold text-tinta sm:text-[2rem]">{titulo}</h1>
           {descripcion ? <p className="text-musgo">{descripcion}</p> : null}
         </div>
-        {acciones ? <div className="flex flex-wrap gap-2">{acciones}</div> : null}
+        {acciones ? <div className={accionesClassName ?? "flex flex-wrap gap-2"}>{acciones}</div> : null}
       </div>
     </header>
   )

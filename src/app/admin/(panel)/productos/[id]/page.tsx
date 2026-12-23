@@ -50,6 +50,9 @@ async function Ficha({ params }: PageProps<"/admin/productos/[id]">) {
       <EncabezadoPagina
         titulo={producto.nombre}
         volver={{ href: "/admin/productos", etiqueta: "Productos" }}
+        // Móvil/tablet: rejilla de dos columnas con botones parejos y altos (≥44 px),
+        // en vez de la fila que se desborda. En escritorio (sm+) vuelve a la fila de siempre.
+        accionesClassName="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:gap-2 [&_a]:h-11 [&_button]:h-11 sm:[&_a]:h-10 sm:[&_button]:h-10"
         acciones={
           <>
             <BotonEstadoProducto id={producto.id} activo={producto.activo} />
@@ -65,7 +68,8 @@ async function Ficha({ params }: PageProps<"/admin/productos/[id]">) {
                 hoy={fechaTienda(new Date())}
               />
             ) : null}
-            <Button asChild>
+            {/* Inactivo: solo tres botones; «Editar» ocupa el ancho para que no quede un hueco. */}
+            <Button asChild className={cn(!producto.activo && "col-span-2 sm:col-span-1")}>
               <Link href={`/admin/productos/${producto.id}/editar`}>
                 <Pencil className="size-4" aria-hidden />
                 Editar

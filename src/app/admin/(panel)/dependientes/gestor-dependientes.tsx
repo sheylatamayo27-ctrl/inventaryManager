@@ -1,7 +1,24 @@
 "use client"
 
-import { Camera, Crop, Eye, EyeOff, ImagePlus, KeyRound, Loader2, Pencil, Plus, Trash2, UserRound, Users } from "lucide-react"
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react"
+import {
+  Camera,
+  Crop,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  KeyRound,
+  Loader2,
+  MoreVertical,
+  Pencil,
+  Plus,
+  Trash2,
+  UserRound,
+  UserRoundCheck,
+  UserRoundX,
+  Users,
+  type LucideIcon,
+} from "lucide-react"
+import { useEffect, useRef, useState, useTransition, type ComponentProps, type ReactNode } from "react"
 import { toast } from "sonner"
 
 import { AvisoError, Campo } from "@/components/panel/campo"
@@ -11,6 +28,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { ENCUADRE_INICIAL, type Encuadre } from "@/lib/catalogo/encuadre"
 import { formatearCUP, formatearMomento } from "@/lib/formato"
 import {
@@ -67,7 +85,7 @@ export function GestorDependientes({ dependientes }: { dependientes: Dependiente
       ) : (
         <ul className="tarjeta divide-y divide-linea">
           {dependientes.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4 sm:px-5">
+            <li key={d.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 px-4 py-4 sm:items-center sm:gap-x-5 sm:gap-y-3 sm:px-5">
               {/* El propio círculo es el botón: al pulsarlo se cambia o se ve la foto. */}
               <button
                 type="button"
@@ -103,14 +121,20 @@ export function GestorDependientes({ dependientes }: { dependientes: Dependiente
                   Usuario <strong className="font-medium text-tinta">{d.usuario}</strong> ·{" "}
                   {d.ultimo_acceso ? `último acceso ${formatearMomento(d.ultimo_acceso)}` : "aún no ha entrado en una tablet"}
                 </p>
+                {/* Cifras del mes: en móvil, discretas aquí debajo; en escritorio, a la derecha. */}
+                <p className="mt-1 text-sm text-musgo sm:hidden">
+                  <span className="font-semibold tabular-nums text-tinta">{formatearCUP(d.importe_mes)}</span> ·{" "}
+                  {d.ventas_mes} {d.ventas_mes === 1 ? "venta" : "ventas"} este mes
+                </p>
               </div>
-              <div className="text-right">
+              <div className="hidden text-right sm:block">
                 <p className="font-semibold tabular-nums">{formatearCUP(d.importe_mes)}</p>
                 <p className="text-sm text-musgo">
                   {d.ventas_mes} {d.ventas_mes === 1 ? "venta" : "ventas"} este mes
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
+              {/* Acciones en escritorio: la fila de siempre. */}
+              <div className="hidden flex-wrap items-center gap-1.5 sm:flex">
                 <Button variant="ghost" size="sm" onClick={() => setDialogo({ tipo: "nombre", dependiente: d })}>
                   <Pencil className="size-4" aria-hidden />
                   Nombre
@@ -140,6 +164,15 @@ export function GestorDependientes({ dependientes }: { dependientes: Dependiente
                   <Trash2 className="size-4" aria-hidden />
                 </Button>
               </div>
+              {/* Acciones en móvil/tablet: un solo botón «⋯» con menú. La tarjeta queda limpia
+                  y el borrado queda protegido dentro del menú, no suelto. */}
+              <MenuAcciones
+                dependiente={d}
+                pendiente={pendiente}
+                onElegir={(tipo) => setDialogo({ tipo, dependiente: d })}
+                onReactivar={() => reactivar(d)}
+                className="sm:hidden"
+              />
             </li>
           ))}
         </ul>
@@ -173,6 +206,89 @@ export function GestorDependientes({ dependientes }: { dependientes: Dependiente
       {dialogo?.tipo === "desactivar" ? <DialogoDesactivar dependiente={dialogo.dependiente} onCerrar={() => setDialogo(null)} /> : null}
       {dialogo?.tipo === "eliminar" ? <DialogoEliminar dependiente={dialogo.dependiente} onCerrar={() => setDialogo(null)} /> : null}
     </div>
+  )
+}
+
+/**
+ * Acciones de cada dependiente en móvil/tablet: un solo botón «⋯» que abre un menú.
+ * Así la tarjeta queda limpia y el borrado no queda como un icono suelto. En escritorio
+ * no se usa: allí se ve la fila de botones de siempre.
+ */
+function MenuAcciones({
+  dependiente,
+  pendiente,
+  onElegir,
+  onReactivar,
+  className,
+}: {
+  dependiente: Dependiente
+  pendiente: boolean
+  onElegir: (tipo: "nombre" | "contrasena" | "desactivar" | "eliminar") => void
+  onReactivar: () => void
+  className?: string
+}) {
+  const [abierto, setAbierto] = useState(false)
+  // Cierra el menú antes de lanzar la acción, para que no quede abierto bajo el diálogo.
+  const cerrarY = (accion: () => void) => () => {
+    setAbierto(false)
+    accion()
+  }
+
+  return (
+    <Popover open={abierto} onOpenChange={setAbierto}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          aria-label={`Acciones de ${dependiente.nombre}`}
+          className={cn("shrink-0 text-musgo", className)}
+        >
+          <MoreVertical className="size-5" aria-hidden />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-56 gap-0.5 p-1.5">
+        <ItemMenu icono={Pencil} onClick={cerrarY(() => onElegir("nombre"))}>
+          Cambiar nombre
+        </ItemMenu>
+        <ItemMenu icono={KeyRound} onClick={cerrarY(() => onElegir("contrasena"))}>
+          Cambiar contraseña
+        </ItemMenu>
+        {dependiente.activo ? (
+          <ItemMenu icono={UserRoundX} onClick={cerrarY(() => onElegir("desactivar"))}>
+            Desactivar
+          </ItemMenu>
+        ) : (
+          <ItemMenu icono={UserRoundCheck} disabled={pendiente} onClick={cerrarY(onReactivar)}>
+            Activar
+          </ItemMenu>
+        )}
+        <div className="my-1 h-px bg-linea" aria-hidden />
+        <ItemMenu icono={Trash2} destructivo onClick={cerrarY(() => onElegir("eliminar"))}>
+          Eliminar
+        </ItemMenu>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+function ItemMenu({
+  icono: Icono,
+  destructivo,
+  children,
+  ...props
+}: ComponentProps<"button"> & { icono: LucideIcon; destructivo?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "flex w-full items-center gap-3 rounded-md px-2.5 py-2.5 text-left text-[0.95rem] text-tinta outline-none transition-colors hover:bg-muted focus-visible:bg-muted disabled:pointer-events-none disabled:opacity-50",
+        destructivo && "text-destructive hover:bg-destructive/10 focus-visible:bg-destructive/10",
+      )}
+      {...props}
+    >
+      <Icono className="size-4 shrink-0" aria-hidden />
+      {children}
+    </button>
   )
 }
 

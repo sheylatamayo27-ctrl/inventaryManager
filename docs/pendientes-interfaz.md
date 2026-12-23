@@ -97,11 +97,18 @@ Estas son las decisiones de diseño que se repiten; cada pantalla las adopta cua
 - [ ] Cada entrada: acción a la izquierda y autor/fecha debajo alineados, sin que el bloque
   de la derecha quede descolgado en móvil.
 
-### 5. Dependientes (`/admin/dependientes`)
+### 5. Dependientes (`/admin/dependientes`) — EN CURSO
 
-- [ ] Tarjeta de cada dependiente: en móvil, foto + datos + acciones ordenados; el botón de
-  eliminar (basurero) no debe quedar flotando suelto abajo. Buscar una disposición limpia
-  (p. ej. las acciones en una fila con separación, o el basurero junto a las demás).
+- [x] Tarjeta de cada dependiente en móvil/tablet: en vez de cuatro botones por tarjeta
+  («sopa de botones») cada una queda limpia —foto, nombre, usuario y las cifras del mes
+  debajo, discretas— y a la derecha un solo botón **«⋯»**. Al tocarlo abre un menú
+  (`Popover`) con *Cambiar nombre · Cambiar contraseña · Desactivar/Activar* y, separado
+  abajo, *Eliminar* en rojo. Así el basurero deja de quedar flotando suelto y el borrado
+  queda protegido de toques accidentales. El disparador «⋯» mide 44 px. En **escritorio
+  (sm+) no cambia nada**: se sigue viendo la fila de botones de siempre (el menú es
+  `sm:hidden` y la fila `hidden sm:flex`). Se descartó la primera idea (rejilla 2×2) por
+  recargada.
+- [ ] Probar en el teléfono/tableta (no puedo emular la sesión de admin desde aquí).
 
 ### 7. Resumen del día (`/admin/resumen-dia`)
 
@@ -113,6 +120,14 @@ Estas son las decisiones de diseño que se repiten; cada pantalla las adopta cua
 ### 8. Productos (`/admin/productos`)
 
 - [ ] Revisar lista/cuadrícula, buscador y filtro por categoría en móvil.
+- [x] **Ficha del producto (`/admin/productos/[id]`) — acciones del encabezado:** en móvil
+  y tablet los botones (Desactivar / Ajustar stock / Abastecer / Editar) pasan de una fila
+  que se desbordaba a una **rejilla de dos columnas** con botones parejos y más altos
+  (≥ 44 px). Con el producto inactivo (tres botones) «Editar» ocupa el ancho para no dejar
+  un hueco. En escritorio (sm+) vuelve a la fila de siempre: no se tocó. Se hizo con una
+  prop opcional `accionesClassName` en `EncabezadoPagina` (su valor por defecto no cambia,
+  así que las demás pantallas quedan igual).
+- [ ] Revisar el resto de la ficha en móvil (foto, datos y cambios de precio).
 
 ### 9. Categorías (`/admin/categorias`)
 
