@@ -29,10 +29,14 @@ Las imágenes no se versionan (ocupan y se regeneran); sí la estructura de carp
 
 Estas son las decisiones de diseño que se repiten; cada pantalla las adopta cuando le toca.
 
-- [ ] **Filtros en dos columnas en móvil.** «Desde» y «Hasta» en la misma fila; «Quién» y
-  «Qué» (o «Vendió»/«Tablet», «Motivo»/«Estado»…) emparejados. En escritorio, en una fila.
-- [ ] **El botón «Filtrar» pasa a decir «Buscar»** en todos los filtros, y en móvil va al
-  final ocupando todo el ancho; en escritorio, a la derecha como ahora.
+- [x] **Filtros en rejilla adaptable** (la barra lateral solo aparece en `lg`, así que la
+  rejilla se guía por el ancho real, no por el `sm:` de siempre): móvil en **dos columnas**
+  (Desde/Hasta y selects emparejados), tablet en **tres columnas parejas**, y escritorio
+  (`lg`) vuelve a la fila de una sola línea. Hecho en el componente común
+  `FormularioFiltros`, así que lo aprovechan Ventas, Salidas y Auditoría a la vez.
+- [x] **El botón «Filtrar» pasa a decir «Buscar»** en todos los filtros: en móvil va al
+  final a todo el ancho, en tablet alineado a la derecha en su fila, y en escritorio en
+  línea a la derecha como antes (el envoltorio se disuelve con `lg:contents`).
 - [ ] **Selects nativos** (los `<select>` de los filtros): se mantienen porque abren el
   selector del sistema operativo, que es lo mejor para tocar en móvil y no tapa nada con el
   teclado. Solo se cuida su alto (≥ 44 px) y que no desborden.
@@ -64,23 +68,32 @@ Estas son las decisiones de diseño que se repiten; cada pantalla las adopta cua
   foto «vuela» desde la tarjeta hasta el panel «La venta» y, al llegar, el total da un
   pequeño rebote. La tarjeta también se hunde un poco al pulsarla. Web Animations API
   nativa (sin dependencias); respeta «reducir movimiento».
+- [x] **Contador en la tarjeta:** cada producto muestra en la esquina superior derecha un
+  badge verde con cuánto hay ya en el mostrador (p. ej. 4 → 5 al tocar; en libras, el peso).
+  Se muestra en todos los tamaños, incluido escritorio (a petición del dueño).
 - [ ] Probar en el teléfono/tableta (no puedo emular el teclado del SO ni la sesión de
   admin desde aquí).
 - [ ] Revisar catálogo + orden en móvil (una columna).
 
-### 2. Ventas (`/admin/ventas`)
+### 2. Ventas (`/admin/ventas`) — EN CURSO
 
-- [ ] Filtros en dos columnas + botón «Buscar» ancho al final (móvil).
+- [x] Filtros en dos columnas + botón «Buscar» ancho al final (móvil). En móvil quedan
+  «Desde»/«Hasta» en una fila y «Vendió»/«Estado» en la siguiente.
+- [x] **Se quitó el filtro «Tablet»** (no hacía falta): la lista quedó con cuatro filtros,
+  así que en móvil forman una rejilla 2×2 limpia.
 - [ ] Tabla con scroll horizontal: revisar que se entienda en móvil.
 
 ### 3. Salidas (`/admin/salidas`)
 
-- [ ] Filtros en dos columnas + botón «Buscar» ancho al final (móvil).
+- [x] Filtros adaptables (móvil 2 col, tablet 3 col, escritorio en fila) + botón «Buscar»
+  — vía el componente común. En tablet Salidas queda: Desde/Hasta/Registró arriba,
+  Motivo/Estado debajo y «Buscar» alineado a la derecha; parejo y profesional.
 - [ ] Filas de la lista: el botón «Anular» no debe quedar suelto/flotando.
 
 ### 4. Auditoría (`/admin/auditoria`)
 
-- [ ] Filtros en dos columnas + botón «Buscar» ancho al final (móvil).
+- [x] Filtros en dos columnas + botón «Buscar» ancho al final (móvil) — vía el componente
+  común.
 - [ ] Cada entrada: acción a la izquierda y autor/fecha debajo alineados, sin que el bloque
   de la derecha quede descolgado en móvil.
 
@@ -92,7 +105,10 @@ Estas son las decisiones de diseño que se repiten; cada pantalla las adopta cua
 
 ### 7. Resumen del día (`/admin/resumen-dia`)
 
-- [ ] Revisar en móvil.
+- [x] Barra de elegir día: en móvil la fecha larga pasa arriba a lo ancho (como título del
+  día) y debajo quedan las flechas + selector + «Ver». En escritorio, en una sola fila
+  como antes.
+- [ ] Revisar las tablas («Por persona») en móvil: comprobar que no desbordan a 360 px.
 
 ### 8. Productos (`/admin/productos`)
 

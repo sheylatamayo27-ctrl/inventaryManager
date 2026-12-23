@@ -9,7 +9,7 @@ import { CampoFiltro, FechaFiltro, FormularioFiltros, SelectFiltro, fechaParamet
 import { FotoProducto } from "@/components/panel/foto-producto"
 import { Badge } from "@/components/ui/badge"
 import { fechaTienda, formatearCUP, formatearMomento } from "@/lib/formato"
-import { LIMITE_VENTAS, listarEquipos, listarPersonas, listarVentas } from "@/lib/operacion/consultas"
+import { LIMITE_VENTAS, listarPersonas, listarVentas } from "@/lib/operacion/consultas"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Ventas" }
@@ -35,14 +35,12 @@ async function Lista({ searchParams }: Pick<PageProps<"/admin/ventas">, "searchP
   const desde = conFiltros ? fechaParametro(busqueda.desde) : hoy
   const hasta = conFiltros ? fechaParametro(busqueda.hasta) : hoy
   const vendedor = parametro(busqueda.vendedor)
-  const equipo = parametro(busqueda.equipo)
   const estadoTexto = parametro(busqueda.estado)
   const estado = estadoTexto === "completada" || estadoTexto === "anulada" ? estadoTexto : undefined
 
-  const [ventas, personas, equipos] = await Promise.all([
-    listarVentas({ desde, hasta, vendedor, equipo, estado }),
+  const [ventas, personas] = await Promise.all([
+    listarVentas({ desde, hasta, vendedor, estado }),
     listarPersonas(),
-    listarEquipos(),
   ])
   const nombres = new Map(personas.map((p) => [p.id, p.nombre]))
   const completadas = ventas.filter((v) => v.estado === "completada")
@@ -67,16 +65,6 @@ async function Lista({ searchParams }: Pick<PageProps<"/admin/ventas">, "searchP
                   {p.nombre}
                 </option>
               ))}
-          </SelectFiltro>
-        </CampoFiltro>
-        <CampoFiltro etiqueta="Tablet">
-          <SelectFiltro name="equipo" defaultValue={equipo ?? ""}>
-            <option value="">Cualquiera</option>
-            {equipos.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.codigo} · {e.nombre}
-              </option>
-            ))}
           </SelectFiltro>
         </CampoFiltro>
         <CampoFiltro etiqueta="Estado">

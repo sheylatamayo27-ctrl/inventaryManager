@@ -73,7 +73,9 @@ async function Resumen({ searchParams }: Pick<PageProps<"/admin/resumen-dia">, "
             </Link>
           </Button>
         ) : null}
-        <p className="ml-1 text-lg font-medium text-tinta first-letter:uppercase">{formatearFechaLarga(fecha)}</p>
+        <p className="order-first w-full text-lg font-medium text-tinta first-letter:uppercase sm:order-none sm:ml-1 sm:w-auto">
+          {formatearFechaLarga(fecha)}
+        </p>
       </nav>
 
       {sinSubir.length > 0 ? (
