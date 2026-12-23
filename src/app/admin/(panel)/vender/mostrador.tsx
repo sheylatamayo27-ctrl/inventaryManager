@@ -101,6 +101,13 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
     )
   }, [productos, categoria, busquedaDiferida])
 
+  // Cuánto hay ya en el mostrador de cada producto, para el contador de las tarjetas.
+  const cantidadEnOrden = useMemo(() => {
+    const mapa = new Map<string, number>()
+    for (const linea of orden) mapa.set(linea.producto_id, linea.cantidad)
+    return mapa
+  }, [orden])
+
   const total = totalOrden(orden)
   const nArticulos = articulos(orden)
 
@@ -165,7 +172,7 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
             <SelectTrigger className="h-11! w-full sm:w-52" aria-label="Filtrar por categoría">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper" align="start">
               <SelectItem value={TODAS}>Todas las categorías</SelectItem>
               {categorias.map((c) => (
                 <SelectItem key={c.id} value={c.id}>
@@ -180,7 +187,9 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
           <p className="tarjeta px-6 py-10 text-center text-musgo">Ningún producto coincide con la búsqueda.</p>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" aria-label="Productos">
-            {visibles.map((p) => (
+            {visibles.map((p) => {
+              const cant = cantidadEnOrden.get(p.id) ?? 0
+              return (
               <li key={p.id}>
                 <button
                   type="button"
@@ -195,6 +204,16 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
                         libra
                       </span>
                     ) : null}
+                    {/* Cuántos hay ya en el mostrador de este producto. */}
+                    {cant > 0 ? (
+                      <span
+                        key={cant}
+                        aria-hidden
+                        className="absolute top-2 right-2 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-bosque px-1.5 text-xs font-semibold tabular-nums text-white shadow-md ring-2 ring-white motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-200"
+                      >
+                        {p.unidad_venta === "libra" ? formatearCantidad(cant, "libra") : cant}
+                      </span>
+                    ) : null}
                   </div>
                   <p className="line-clamp-2 leading-snug font-medium text-tinta group-hover:text-bosque">{p.nombre}</p>
                   <div className="mt-auto flex items-baseline justify-between gap-2">
@@ -206,7 +225,8 @@ export function Mostrador({ productos, categorias }: { productos: ProductoResume
                   </div>
                 </button>
               </li>
-            ))}
+              )
+            })}
           </ul>
         )}
       </div>

@@ -121,6 +121,11 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "tnum" 1;
+    /* Barra de desplazamiento siempre presente (reserva su ancho) para que la página no
+       se «corra» al crecer el contenido. Va en el body —no en el html— porque Radix
+       (selects y modales) bloquea el scroll sobre el body y así compensa bien la barra;
+       en el html, la página se corre 7 px cada vez que se abre un desplegable. */
+    overflow-y: scroll;
   }
   /* Tailwind v4 ya no pone el cursor de mano en los botones; se lo devolvemos a
      todo lo clicable (salvo lo deshabilitado) para que el hover dé feedback. */
