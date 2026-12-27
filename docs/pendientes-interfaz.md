@@ -76,8 +76,8 @@ Estas son las decisiones de diseño que se repiten; cada pantalla las adopta cua
 - [x] **Catálogo + orden en móvil:** «La venta» ya no va debajo de todo el catálogo (había
   que bajar hasta el final para cobrar). En móvil y tablet vertical hay una **barra fija
   abajo** (artículos, total y «Cobrar») que aparece al añadir el primer producto; al
-  tocarla sube una **hoja** con el detalle de la venta (cantidades, peso, vaciar, cobrar,
-  «Seguir agregando»). En escritorio (`lg`) sigue el panel fijo a la derecha, sin cambios.
+  tocarla sube una **hoja** con el detalle de la venta (cantidades, peso, vaciar y cobrar;
+  se cierra con la ✕ o tocando fuera). En escritorio (`lg`) sigue el panel fijo a la derecha, sin cambios.
   La foto que «vuela» al añadir apunta al carrito de la barra en móvil.
 - [x] **Categorías en chips** (móvil y tablet): un toque, sin abrir el desplegable. En
   escritorio se queda el desplegable de siempre.

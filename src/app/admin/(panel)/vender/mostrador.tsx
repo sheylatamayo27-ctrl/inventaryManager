@@ -442,11 +442,6 @@ export function Mostrador({
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">{listaVenta}</div>
             <div className="flex flex-col gap-3 border-t border-linea px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <PieVenta articulos={nArticulos} total={total} deshabilitado={!hayVenta} onCobrar={abrirCobro} />
-              <DialogPrimitive.Close asChild>
-                <Button variant="ghost" className="h-11 text-musgo">
-                  Seguir agregando
-                </Button>
-              </DialogPrimitive.Close>
             </div>
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
