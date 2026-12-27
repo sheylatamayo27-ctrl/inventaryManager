@@ -81,6 +81,26 @@ export function useCatalogo() {
   return { productos: visibles, categorias: activas, cargando: productos === undefined || categorias === undefined }
 }
 
+/**
+ * Acceso rápido de la pantalla de venta: los productos que más dinero dejaron en las
+ * ventas guardadas en esta tablet (se guardan los últimos 7 días). Funciona sin
+ * internet. Las ventas anuladas no cuentan. Vacío si aún no hay ventas.
+ */
+export function useMasVendidos(cuantos = 12): string[] {
+  const ventas = useLiveQuery(() => bd().ventas.toArray())
+  return useMemo(() => {
+    const importe = new Map<string, number>()
+    for (const venta of ventas ?? []) {
+      if (venta.estado === "anulada") continue
+      for (const linea of venta.lineas) importe.set(linea.producto_id, (importe.get(linea.producto_id) ?? 0) + linea.subtotal)
+    }
+    return [...importe.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, cuantos)
+      .map(([id]) => id)
+  }, [ventas, cuantos])
+}
+
 /** RF-15 · Ventas del día de una persona en esta tablet, de la más reciente a la más antigua. */
 export function useVentasDeHoy(vendedorId: string | undefined): VentaLocal[] | undefined {
   const hoy = useHoy()

@@ -1,12 +1,12 @@
 "use client"
 
-import { Minus, PackageSearch, Plus, Search, ShoppingBasket, Trash2, TriangleAlert, X } from "lucide-react"
-import { useDeferredValue, useMemo, useState } from "react"
+import { Minus, PackageSearch, Plus, Search, ShoppingBasket, Trash2, TrendingUp, TriangleAlert, X } from "lucide-react"
+import { useDeferredValue, useEffect, useMemo, useState } from "react"
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { urlFoto } from "@/lib/catalogo/fotos"
 import { formatearCantidad, formatearCUP } from "@/lib/formato"
-import { useCatalogo, useEnLinea, type ProductoVisible } from "@/lib/pos/hooks"
+import { useCatalogo, useEnLinea, useMasVendidos, type ProductoVisible } from "@/lib/pos/hooks"
 import {
   anadirALaOrden,
   articulos,
@@ -23,9 +23,13 @@ import { DialogoPeso } from "./dialogo-peso"
 
 const TODAS = "todas"
 
+/** Ancho desde el que la orden va fija a la derecha (el `md` de Tailwind): tablets en horizontal. */
+const CONSULTA_PANEL_LATERAL = "(min-width: 48rem)"
+
 /**
- * RF-06 a RF-14 · Productos a la izquierda y la orden a la derecha (en tablet
- * vertical y móvil, la orden se abre desde una barra fija abajo). El total
+ * RF-06 a RF-14 · Productos a la izquierda y la orden fija a la derecha desde 768 px
+ * (tablets en horizontal, también las de 8" que reportan unos 960 px). Por debajo
+ * (tablet en vertical y móvil) la orden se abre desde una barra fija abajo. El total
  * siempre está a la vista.
  */
 export function PantallaVenta({ sesion }: { sesion: SesionPos }) {
@@ -39,6 +43,17 @@ export function PantallaVenta({ sesion }: { sesion: SesionPos }) {
   const [ordenAbierta, setOrdenAbierta] = useState(false)
   const [confirmarVaciar, setConfirmarVaciar] = useState(false)
   const busquedaDiferida = useDeferredValue(busqueda)
+  const masVendidos = useMasVendidos()
+
+  // Si se gira la tablet a horizontal con la hoja abierta, se cierra: la orden ya está a la vista al lado.
+  useEffect(() => {
+    const consulta = window.matchMedia(CONSULTA_PANEL_LATERAL)
+    const alCambiar = () => {
+      if (consulta.matches) setOrdenAbierta(false)
+    }
+    consulta.addEventListener("change", alCambiar)
+    return () => consulta.removeEventListener("change", alCambiar)
+  }, [])
 
   const porId = useMemo(() => new Map(productos.map((p) => [p.id, p])), [productos])
   const visibles = useMemo(() => {
@@ -47,6 +62,10 @@ export function PantallaVenta({ sesion }: { sesion: SesionPos }) {
       (p) => (categoria === TODAS || p.categoria_id === categoria) && (!texto || p.nombre_normalizado.includes(texto)),
     )
   }, [productos, categoria, busquedaDiferida])
+
+  // Más vendidos que siguen a la venta, en el orden del ranking.
+  const destacados = useMemo(() => masVendidos.flatMap((id) => porId.get(id) ?? []), [masVendidos, porId])
+  const buscando = busqueda.trim().length > 0
 
   const total = totalOrden(orden)
   const cantidadArticulos = articulos(orden)
@@ -66,24 +85,27 @@ export function PantallaVenta({ sesion }: { sesion: SesionPos }) {
     setPesando(null)
   }
 
-  const panelOrden = (
-    <PanelOrden
-      orden={orden}
-      porId={porId}
-      total={total}
-      cantidadArticulos={cantidadArticulos}
-      onCambiar={(id, cantidad) => setOrden((actual) => cambiarCantidad(actual, id, cantidad))}
-      onPesar={(linea) => {
-        const producto = porId.get(linea.producto_id)
-        if (producto) setPesando({ producto, inicial: linea.cantidad })
-      }}
-      onCobrar={() => {
-        setOrdenAbierta(false)
-        setCobrando(true)
-      }}
-      onVaciar={() => setConfirmarVaciar(true)}
-    />
-  )
+  const propsPanel = {
+    orden,
+    porId,
+    total,
+    cantidadArticulos,
+    onCambiar: (id: string, cantidad: number) => {
+      const nueva = cambiarCantidad(orden, id, cantidad)
+      setOrden(nueva)
+      // Si se quita lo último desde la hoja, no tiene sentido dejarla abierta y vacía.
+      if (nueva.length === 0) setOrdenAbierta(false)
+    },
+    onPesar: (linea: LineaOrden) => {
+      const producto = porId.get(linea.producto_id)
+      if (producto) setPesando({ producto, inicial: linea.cantidad })
+    },
+    onCobrar: () => {
+      setOrdenAbierta(false)
+      setCobrando(true)
+    },
+    onVaciar: () => setConfirmarVaciar(true),
+  }
 
   return (
     <div className="flex h-dvh flex-col bg-papel">
@@ -134,13 +156,36 @@ export function PantallaVenta({ sesion }: { sesion: SesionPos }) {
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 pb-28 sm:px-5 lg:pb-5">
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 pb-28 sm:px-5 md:pb-5">
+            {destacados.length > 0 && !buscando ? (
+              <section aria-labelledby="titulo-mas-vendidos" className="mb-3 flex flex-col gap-2">
+                <h2 id="titulo-mas-vendidos" className="flex items-center gap-1.5 text-sm font-semibold text-tinta">
+                  <TrendingUp className="size-4 text-bosque" aria-hidden />
+                  Más vendidos
+                </h2>
+                <ul
+                  className="-mx-3 flex gap-2 overflow-x-auto px-3 pt-1.5 pb-1 [scrollbar-width:none] sm:-mx-5 sm:px-5 [&::-webkit-scrollbar]:hidden"
+                  aria-label="Productos más vendidos"
+                >
+                  {destacados.map((producto) => (
+                    <li key={producto.id} className="shrink-0">
+                      <AccesoRapido
+                        producto={producto}
+                        enOrden={orden.find((l) => l.producto_id === producto.id)?.cantidad}
+                        bloqueado={enLinea && producto.disponible <= 0}
+                        onTocar={() => tocarProducto(producto)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
             {cargando ? null : productos.length === 0 ? (
               <Vacio texto="Todavía no hay productos en la tablet. Se descargan solos al conectarse a internet." />
             ) : visibles.length === 0 ? (
               <Vacio texto="Ningún producto coincide con la búsqueda." />
             ) : (
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+              <ul className="grid grid-cols-2 gap-2.5 min-[30rem]:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-label="Productos">
                 {visibles.map((producto) => (
                   <li key={producto.id}>
                     <TarjetaProducto
@@ -156,13 +201,13 @@ export function PantallaVenta({ sesion }: { sesion: SesionPos }) {
           </div>
         </section>
 
-        <aside className="hidden w-[24rem] shrink-0 border-l border-linea bg-white lg:flex xl:w-[27rem]" aria-label="Orden">
-          {panelOrden}
+        <aside className="hidden w-[20rem] shrink-0 border-l border-linea bg-white md:flex lg:w-[24rem] xl:w-[27rem]" aria-label="Orden">
+          <PanelOrden {...propsPanel} />
         </aside>
       </div>
 
       {/* Tablet vertical y móvil: barra fija con artículos y total. */}
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-linea bg-white p-3 shadow-[0_-8px_24px_rgb(27_42_34/0.08)] lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-linea bg-white p-3 shadow-[0_-8px_24px_rgb(27_42_34/0.08)] md:hidden">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -194,14 +239,7 @@ export function PantallaVenta({ sesion }: { sesion: SesionPos }) {
         <DialogContent className="flex h-[92dvh] max-w-[calc(100%-1rem)] flex-col gap-0 p-0 sm:max-w-lg" showCloseButton={false}>
           <DialogTitle className="sr-only">Orden</DialogTitle>
           <DialogDescription className="sr-only">Productos de la venta actual</DialogDescription>
-          {panelOrden}
-          <button
-            type="button"
-            onClick={() => setOrdenAbierta(false)}
-            className="h-14 border-t border-linea text-lg font-medium text-tinta"
-          >
-            Seguir añadiendo productos
-          </button>
+          <PanelOrden {...propsPanel} onCerrar={() => setOrdenAbierta(false)} />
         </DialogContent>
       </Dialog>
 
@@ -306,32 +344,83 @@ function TarjetaProducto({
         bloqueado && "opacity-50 grayscale",
       )}
     >
-      <span className={cn("relative block aspect-[4/3] w-full", foto ? "bg-white" : "bg-brote")}>
+      {/* Foto de alto fijo y moderado: caben más productos por pantalla sin perder la referencia visual. */}
+      <span className={cn("relative block h-24 w-full sm:h-28", foto ? "bg-white" : "bg-brote")}>
         {foto ? (
           // La foto es cuadrada y ya viene encuadrada: se muestra entera, sin volver a recortarla.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={foto} alt="" loading="lazy" decoding="async" className="size-full object-contain" />
+          <img src={foto} alt="" loading="lazy" decoding="async" className="size-full object-contain p-1.5" />
         ) : (
-          <span className="grid size-full place-items-center font-heading text-4xl font-semibold text-hoja" aria-hidden>
+          <span className="grid size-full place-items-center font-heading text-3xl font-semibold text-hoja" aria-hidden>
             {producto.nombre.charAt(0).toUpperCase()}
           </span>
         )}
         {enOrden ? (
-          <span className="absolute top-2 right-2 grid min-w-9 place-items-center rounded-full bg-bosque px-2 py-1 text-sm font-semibold text-white tabular-nums">
+          <span className="absolute top-1.5 right-1.5 grid min-w-7 place-items-center rounded-full bg-bosque px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums ring-2 ring-white">
             {producto.unidad_venta === "libra" ? formatearCantidad(enOrden, "libra") : enOrden}
           </span>
         ) : null}
       </span>
-      <span className="flex flex-1 flex-col gap-1 p-3">
-        <span className="line-clamp-2 min-h-[2.6em] leading-snug font-medium text-tinta">{producto.nombre}</span>
-        <span className="font-heading text-lg font-semibold text-tinta tabular-nums">
+      <span className="flex flex-1 flex-col gap-0.5 px-2.5 pt-1.5 pb-2.5">
+        <span className="line-clamp-2 min-h-[2.5em] text-[0.95rem] leading-tight font-medium text-tinta">{producto.nombre}</span>
+        <span className="mt-0.5 font-heading font-semibold text-tinta tabular-nums">
           {formatearCUP(producto.precio_venta)}
-          {producto.unidad_venta === "libra" ? <span className="text-base font-normal text-musgo">/lb</span> : null}
+          {producto.unidad_venta === "libra" ? <span className="text-sm font-normal text-musgo">/lb</span> : null}
         </span>
-        <span className={cn("text-sm", producto.disponible <= 0 ? "font-semibold text-error" : bajo ? "font-semibold text-aviso" : "text-musgo")}>
+        <span className={cn("text-xs", producto.disponible <= 0 ? "font-semibold text-error" : bajo ? "font-semibold text-aviso" : "text-musgo")}>
           {textoStock(producto)}
         </span>
       </span>
+    </button>
+  )
+}
+
+/** Botón compacto de la fila «Más vendidos»: foto pequeña, nombre y precio en una pastilla. */
+function AccesoRapido({
+  producto,
+  enOrden,
+  bloqueado,
+  onTocar,
+}: {
+  producto: ProductoVisible
+  enOrden?: number
+  bloqueado: boolean
+  onTocar: () => void
+}) {
+  const foto = urlFoto(producto.foto_path)
+  return (
+    <button
+      type="button"
+      onClick={onTocar}
+      disabled={bloqueado}
+      className={cn(
+        "relative flex h-16 w-52 items-center gap-2.5 rounded-xl border bg-white pr-3 pl-1.5 text-left shadow-tarjeta transition-transform active:scale-[0.97] disabled:active:scale-100",
+        enOrden ? "border-bosque ring-2 ring-bosque" : "border-linea",
+        bloqueado && "opacity-50 grayscale",
+      )}
+    >
+      <span className={cn("grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg", foto ? "bg-white" : "bg-brote")}>
+        {foto ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={foto} alt="" loading="lazy" decoding="async" className="size-full object-contain" />
+        ) : (
+          <span className="font-heading text-lg font-semibold text-hoja" aria-hidden>
+            {producto.nombre.charAt(0).toUpperCase()}
+          </span>
+        )}
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="line-clamp-2 text-sm leading-tight font-medium text-tinta">{producto.nombre}</span>
+        <span className="text-sm font-semibold text-tinta tabular-nums">
+          {formatearCUP(producto.precio_venta)}
+          {producto.unidad_venta === "libra" ? <span className="font-normal text-musgo">/lb</span> : null}
+        </span>
+      </span>
+      {enOrden ? (
+        <span className="absolute -top-1.5 -right-1.5 grid min-w-6 place-items-center rounded-full bg-bosque px-1.5 text-xs font-semibold text-white tabular-nums ring-2 ring-white">
+          {producto.unidad_venta === "libra" ? formatearCantidad(enOrden, "libra") : enOrden}
+        </span>
+      ) : null}
     </button>
   )
 }
@@ -345,6 +434,7 @@ function PanelOrden({
   onPesar,
   onCobrar,
   onVaciar,
+  onCerrar,
 }: {
   orden: LineaOrden[]
   porId: Map<string, ProductoVisible>
@@ -354,21 +444,35 @@ function PanelOrden({
   onPesar: (linea: LineaOrden) => void
   onCobrar: () => void
   onVaciar: () => void
+  /** Solo en la hoja (tablet en vertical y móvil): la ✕ para volver a los productos. */
+  onCerrar?: () => void
 }) {
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col">
       <div className="flex items-center justify-between gap-3 border-b border-linea px-4 py-3">
         <h2 className="text-xl font-semibold text-tinta">Orden</h2>
-        {orden.length > 0 ? (
-          <button
-            type="button"
-            onClick={onVaciar}
-            className="flex h-11 items-center gap-2 rounded-xl px-3 font-medium text-musgo hover:bg-papel active:bg-papel"
-          >
-            <Trash2 className="size-4" aria-hidden />
-            Vaciar orden
-          </button>
-        ) : null}
+        <div className="flex items-center gap-1">
+          {orden.length > 0 ? (
+            <button
+              type="button"
+              onClick={onVaciar}
+              className="flex h-11 items-center gap-2 rounded-xl px-3 font-medium text-musgo hover:bg-papel active:bg-papel"
+            >
+              <Trash2 className="size-4" aria-hidden />
+              Vaciar orden
+            </button>
+          ) : null}
+          {onCerrar ? (
+            <button
+              type="button"
+              onClick={onCerrar}
+              className="grid size-11 place-items-center rounded-xl text-tinta active:bg-papel"
+              aria-label="Cerrar la orden y seguir añadiendo productos"
+            >
+              <X className="size-6" aria-hidden />
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {orden.length === 0 ? (
@@ -448,7 +552,7 @@ function PanelOrden({
       )}
 
       <div className="flex flex-col gap-3 border-t border-linea bg-papel/60 p-4">
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <span className="text-musgo">
             Total · {cantidadArticulos} {cantidadArticulos === 1 ? "artículo" : "artículos"}
           </span>
