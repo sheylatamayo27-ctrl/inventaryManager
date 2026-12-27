@@ -1,0 +1,10 @@
+# Despliegue en Netlify: compila la app de Next.js con su runtime oficial.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
