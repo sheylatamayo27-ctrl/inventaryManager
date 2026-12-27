@@ -73,7 +73,17 @@ Estas son las decisiones de diseño que se repiten; cada pantalla las adopta cua
   Se muestra en todos los tamaños, incluido escritorio (a petición del dueño).
 - [ ] Probar en el teléfono/tableta (no puedo emular el teclado del SO ni la sesión de
   admin desde aquí).
-- [ ] Revisar catálogo + orden en móvil (una columna).
+- [x] **Catálogo + orden en móvil:** «La venta» ya no va debajo de todo el catálogo (había
+  que bajar hasta el final para cobrar). En móvil y tablet vertical hay una **barra fija
+  abajo** (artículos, total y «Cobrar») que aparece al añadir el primer producto; al
+  tocarla sube una **hoja** con el detalle de la venta (cantidades, peso, vaciar, cobrar,
+  «Seguir agregando»). En escritorio (`lg`) sigue el panel fijo a la derecha, sin cambios.
+  La foto que «vuela» al añadir apunta al carrito de la barra en móvil.
+- [x] **Categorías en chips** (móvil y tablet): un toque, sin abrir el desplegable. En
+  escritorio se queda el desplegable de siempre.
+- [x] **Más vendidos:** fila de acceso rápido con los 12 productos que más importe dejaron
+  en los últimos 30 días (ranking de Estadísticas). Se oculta al buscar y si aún no hay
+  ventas. Si la consulta falla, la pantalla sigue sin esa fila.
 
 ### 2. Ventas (`/admin/ventas`) — EN CURSO
 
