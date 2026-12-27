@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronUp, Loader2, Minus, Plus, Scale, Search, ShoppingCart, Trash2, TrendingUp, X } from "lucide-react"
+import { ChevronUp, Loader2, Minus, Plus, Scale, Search, ShoppingCart, Trash2, X } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react"
 import { toast } from "sonner"
@@ -46,12 +46,9 @@ type Pesando = { producto: ProductoResumen; modo: "agregar" | "editar" }
 export function Mostrador({
   productos,
   categorias,
-  masVendidos,
 }: {
   productos: ProductoResumen[]
   categorias: Categoria[]
-  /** Ids de los productos más vendidos, en orden. Vacío si aún no hay ventas. */
-  masVendidos: string[]
 }) {
   const [orden, setOrden] = useState<LineaOrden[]>([])
   const [busqueda, setBusqueda] = useState("")
@@ -139,15 +136,6 @@ export function Mostrador({
     )
   }, [productos, categoria, busquedaDiferida])
 
-  // Acceso rápido: los más vendidos que siguen activos, en el orden del ranking.
-  const destacados = useMemo(() => {
-    const porId = new Map(productos.map((p) => [p.id, p]))
-    return masVendidos.flatMap((id) => {
-      const p = porId.get(id)
-      return p ? [p] : []
-    })
-  }, [productos, masVendidos])
-
   // Cuánto hay ya en el mostrador de cada producto, para el contador de las tarjetas.
   const cantidadEnOrden = useMemo(() => {
     const mapa = new Map<string, number>()
@@ -158,7 +146,6 @@ export function Mostrador({
   const total = totalOrden(orden)
   const nArticulos = articulos(orden)
   const hayVenta = orden.length > 0
-  const buscando = busqueda.trim().length > 0
 
   function agregar(p: ProductoResumen, cantidad: number, reemplazar = false) {
     const linea: LineaOrden = {
@@ -284,43 +271,6 @@ export function Mostrador({
               )
             })}
           </div>
-        ) : null}
-
-        {/* Más vendidos: acceso rápido. Se oculta al buscar para no distraer del resultado. */}
-        {destacados.length > 0 && !buscando ? (
-          <section aria-labelledby="titulo-mas-vendidos" className="flex flex-col gap-2">
-            <h2 id="titulo-mas-vendidos" className="flex items-center gap-1.5 text-sm font-semibold text-tinta">
-              <TrendingUp className="size-4 text-bosque" aria-hidden />
-              Más vendidos
-            </h2>
-            <ul
-              className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
-              aria-label="Productos más vendidos"
-            >
-              {destacados.map((p) => {
-                const cant = cantidadEnOrden.get(p.id) ?? 0
-                return (
-                  <li key={p.id} className="w-28 shrink-0 sm:w-32">
-                    <button
-                      type="button"
-                      onClick={(e) => alTocarProducto(p, e.currentTarget)}
-                      className="tarjeta group flex h-full w-full flex-col gap-1.5 p-2 text-left transition duration-150 hover:border-savia active:scale-[0.98] active:bg-papel"
-                    >
-                      <div className="relative">
-                        <FotoProducto ruta={p.foto_path} nombre={p.nombre} tamano="cuadro" />
-                        <ContadorTarjeta producto={p} cantidad={cant} />
-                      </div>
-                      <p className="line-clamp-2 text-sm leading-snug font-medium text-tinta group-hover:text-bosque">{p.nombre}</p>
-                      <span className="mt-auto text-sm font-semibold text-tinta tabular-nums">
-                        {formatearCUP(p.precio_venta)}
-                        <span className="font-normal text-musgo">{p.unidad_venta === "libra" ? "/lb" : ""}</span>
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
         ) : null}
 
         {visibles.length === 0 ? (

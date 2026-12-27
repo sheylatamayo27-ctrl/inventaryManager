@@ -81,15 +81,12 @@ Estas son las decisiones de diseño que se repiten; cada pantalla las adopta cua
   La foto que «vuela» al añadir apunta al carrito de la barra en móvil.
 - [x] **Categorías en chips** (móvil y tablet): un toque, sin abrir el desplegable. En
   escritorio se queda el desplegable de siempre.
-- [x] **Más vendidos:** fila de acceso rápido con los 12 productos que más importe dejaron
-  en los últimos 30 días (ranking de Estadísticas). Se oculta al buscar y si aún no hay
-  ventas. Si la consulta falla, la pantalla sigue sin esa fila.
+- [x] **Se quitó la fila «Más vendidos»** (panel y tablet): confundía más de lo que ayudaba.
 - [x] **Venta en la tablet (`/pos/venta`):** la orden va fija a la derecha desde `md` (768 px)
   y no desde `lg`: las tablets de 8" (p. ej. Huawei MediaPad T5) reportan unos 600 px en
   vertical y 960 en horizontal, así que antes nunca veían el panel. Tarjetas compactas (foto
-  de alto fijo, 3 columnas desde 480 px) y fila «Más vendidos» calculada con las ventas
-  guardadas en la tablet (últimos 7 días, sin internet). La hoja de la orden se cierra con
-  una ✕; se quitó «Seguir añadiendo productos».
+  de alto fijo, 3 columnas desde 480 px). La hoja de la orden se cierra con una ✕; se quitó
+  «Seguir añadiendo productos».
 
 ### 2. Ventas (`/admin/ventas`) — EN CURSO
 

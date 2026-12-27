@@ -1,12 +1,12 @@
 "use client"
 
-import { Minus, PackageSearch, Plus, Search, ShoppingBasket, Trash2, TrendingUp, TriangleAlert, X } from "lucide-react"
+import { Minus, PackageSearch, Plus, Search, ShoppingBasket, Trash2, TriangleAlert, X } from "lucide-react"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { urlFoto } from "@/lib/catalogo/fotos"
 import { formatearCantidad, formatearCUP } from "@/lib/formato"
-import { useCatalogo, useEnLinea, useMasVendidos, type ProductoVisible } from "@/lib/pos/hooks"
+import { useCatalogo, useEnLinea, type ProductoVisible } from "@/lib/pos/hooks"
 import {
   anadirALaOrden,
   articulos,
@@ -43,7 +43,6 @@ export function PantallaVenta({ sesion }: { sesion: SesionPos }) {
   const [ordenAbierta, setOrdenAbierta] = useState(false)
   const [confirmarVaciar, setConfirmarVaciar] = useState(false)
   const busquedaDiferida = useDeferredValue(busqueda)
-  const masVendidos = useMasVendidos()
 
   // Si se gira la tablet a horizontal con la hoja abierta, se cierra: la orden ya está a la vista al lado.
   useEffect(() => {
@@ -62,10 +61,6 @@ export function PantallaVenta({ sesion }: { sesion: SesionPos }) {
       (p) => (categoria === TODAS || p.categoria_id === categoria) && (!texto || p.nombre_normalizado.includes(texto)),
     )
   }, [productos, categoria, busquedaDiferida])
-
-  // Más vendidos que siguen a la venta, en el orden del ranking.
-  const destacados = useMemo(() => masVendidos.flatMap((id) => porId.get(id) ?? []), [masVendidos, porId])
-  const buscando = busqueda.trim().length > 0
 
   const total = totalOrden(orden)
   const cantidadArticulos = articulos(orden)
@@ -157,29 +152,6 @@ export function PantallaVenta({ sesion }: { sesion: SesionPos }) {
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 pb-28 sm:px-5 md:pb-5">
-            {destacados.length > 0 && !buscando ? (
-              <section aria-labelledby="titulo-mas-vendidos" className="mb-3 flex flex-col gap-2">
-                <h2 id="titulo-mas-vendidos" className="flex items-center gap-1.5 text-sm font-semibold text-tinta">
-                  <TrendingUp className="size-4 text-bosque" aria-hidden />
-                  Más vendidos
-                </h2>
-                <ul
-                  className="-mx-3 flex gap-2 overflow-x-auto px-3 pt-1.5 pb-1 [scrollbar-width:none] sm:-mx-5 sm:px-5 [&::-webkit-scrollbar]:hidden"
-                  aria-label="Productos más vendidos"
-                >
-                  {destacados.map((producto) => (
-                    <li key={producto.id} className="shrink-0">
-                      <AccesoRapido
-                        producto={producto}
-                        enOrden={orden.find((l) => l.producto_id === producto.id)?.cantidad}
-                        bloqueado={enLinea && producto.disponible <= 0}
-                        onTocar={() => tocarProducto(producto)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
             {cargando ? null : productos.length === 0 ? (
               <Vacio texto="Todavía no hay productos en la tablet. Se descargan solos al conectarse a internet." />
             ) : visibles.length === 0 ? (
@@ -371,56 +343,6 @@ function TarjetaProducto({
           {textoStock(producto)}
         </span>
       </span>
-    </button>
-  )
-}
-
-/** Botón compacto de la fila «Más vendidos»: foto pequeña, nombre y precio en una pastilla. */
-function AccesoRapido({
-  producto,
-  enOrden,
-  bloqueado,
-  onTocar,
-}: {
-  producto: ProductoVisible
-  enOrden?: number
-  bloqueado: boolean
-  onTocar: () => void
-}) {
-  const foto = urlFoto(producto.foto_path)
-  return (
-    <button
-      type="button"
-      onClick={onTocar}
-      disabled={bloqueado}
-      className={cn(
-        "relative flex h-16 w-52 items-center gap-2.5 rounded-xl border bg-white pr-3 pl-1.5 text-left shadow-tarjeta transition-transform active:scale-[0.97] disabled:active:scale-100",
-        enOrden ? "border-bosque ring-2 ring-bosque" : "border-linea",
-        bloqueado && "opacity-50 grayscale",
-      )}
-    >
-      <span className={cn("grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg", foto ? "bg-white" : "bg-brote")}>
-        {foto ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={foto} alt="" loading="lazy" decoding="async" className="size-full object-contain" />
-        ) : (
-          <span className="font-heading text-lg font-semibold text-hoja" aria-hidden>
-            {producto.nombre.charAt(0).toUpperCase()}
-          </span>
-        )}
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="line-clamp-2 text-sm leading-tight font-medium text-tinta">{producto.nombre}</span>
-        <span className="text-sm font-semibold text-tinta tabular-nums">
-          {formatearCUP(producto.precio_venta)}
-          {producto.unidad_venta === "libra" ? <span className="font-normal text-musgo">/lb</span> : null}
-        </span>
-      </span>
-      {enOrden ? (
-        <span className="absolute -top-1.5 -right-1.5 grid min-w-6 place-items-center rounded-full bg-bosque px-1.5 text-xs font-semibold text-white tabular-nums ring-2 ring-white">
-          {producto.unidad_venta === "libra" ? formatearCantidad(enOrden, "libra") : enOrden}
-        </span>
-      ) : null}
     </button>
   )
 }
