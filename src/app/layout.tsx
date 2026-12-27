@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next"
 
 // Fuentes servidas desde el propio proyecto: cargan rápido y también sin internet.
-import "@fontsource-variable/bricolage-grotesque/opsz.css"
 import "@fontsource-variable/instrument-sans/wght.css"
 import "./globals.css"
 

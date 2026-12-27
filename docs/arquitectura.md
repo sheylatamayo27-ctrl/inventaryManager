@@ -43,7 +43,7 @@ scripts/crear-admin.ts    Alta del administrador
 
 **Cache Components.** Next 16 renderiza la parte estática de cada pantalla al compilar y deja lo que depende de la sesión dentro de `<Suspense>`, que llega en streaming. Por eso las pantallas del panel abren al instante con un esqueleto y luego se rellenan.
 
-**Fuentes locales.** Bricolage Grotesque e Instrument Sans se sirven desde `@fontsource`, no desde Google Fonts, para que carguen rápido y funcionen sin internet en la tablet.
+**Fuentes locales.** Instrument Sans se sirve desde `@fontsource`, no desde Google Fonts, para que cargue rápido y funcione sin internet en la tablet.
 
 **Errores para personas.** Los errores de Supabase se traducen a mensajes que dicen qué pasó y qué hacer (`lib/auth/errores.ts`). Las funciones SQL devuelven códigos en mayúsculas (`TOTAL_NO_CUADRA`, `CANTIDAD_DEBE_SER_ENTERA`…) que el frontend traducirá de la misma forma.
 

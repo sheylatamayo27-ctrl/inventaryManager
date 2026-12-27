@@ -20,8 +20,7 @@ Verde y blanco, sobrio, pensado para usarse con prisa en un mostrador. Los token
 
 ## Tipografía
 
-- **Bricolage Grotesque** (variable, con tamaño óptico): títulos y cifras. Tiene carácter de cartel de mercado.
-- **Instrument Sans** (variable): toda la interfaz.
+- **Instrument Sans** (variable): toda la interfaz, también títulos (`h1`–`h3`) y cifras destacadas, en peso más alto. Una sola familia: es la más fácil de leer con prisa en el mostrador. (Antes los títulos iban en Bricolage Grotesque; se cambió por legibilidad.)
 - Cifras tabulares activadas en todo el documento: los importes no bailan al cambiar.
 - Base de 15 px y escala 1,25. Sin mayúsculas sostenidas en etiquetas.
 
